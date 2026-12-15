@@ -1,10 +1,10 @@
 const router = require('express').Router();
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/mongo/User');
 const OTP = require('../models/mongo/OTP');
 const admin = require('../config/firebase');
 const bcrypt = require('bcryptjs');
-const { sendSMS } = require('../services/notifier');
 
 // Helper to normalize phone numbers
 function normalizePhone(p) {
@@ -19,7 +19,7 @@ function normalizePhone(p) {
 // IN-MEMORY FALLBACK STORE FOR OTP (guarantees OTP works even if MongoDB times out)
 global.otpMemoryStore = global.otpMemoryStore || {};
 
-// SEND OTP
+// GENERATE CAPTCHA (Replaces SMS OTP)
 router.post('/send-otp', async (req, res) => {
     try {
         const { phone } = req.body;
@@ -30,56 +30,41 @@ router.post('/send-otp', async (req, res) => {
         const formattedPhone = normalizePhone(phone);
         const rawPhone = phone.trim();
 
-        // Generate 6-digit OTP
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        // Generate 6-digit Captcha code
+        const captcha = Math.floor(100000 + Math.random() * 900000).toString();
 
-        // Save to memory store immediately
-        global.otpMemoryStore[formattedPhone] = { otp, createdAt: Date.now() };
-        global.otpMemoryStore[rawPhone] = { otp, createdAt: Date.now() };
+        // Save to memory store
+        global.otpMemoryStore[formattedPhone] = { otp: captcha, createdAt: Date.now() };
+        global.otpMemoryStore[rawPhone] = { otp: captcha, createdAt: Date.now() };
 
-        // Save to DB under both formatted and raw phone with timeout
-        try {
-            await OTP.findOneAndUpdate(
-                { phone: formattedPhone },
-                { phone: formattedPhone, otp, createdAt: new Date() },
-                { upsert: true, new: true, maxTimeMS: 3000 }
-            );
-            if (rawPhone !== formattedPhone) {
+        // Save to DB with timeout if connected
+        if (mongoose.connection.readyState === 1) {
+            try {
                 await OTP.findOneAndUpdate(
-                    { phone: rawPhone },
-                    { phone: rawPhone, otp, createdAt: new Date() },
-                    { upsert: true, new: true, maxTimeMS: 3000 }
+                    { phone: formattedPhone },
+                    { phone: formattedPhone, otp: captcha, createdAt: new Date() },
+                    { upsert: true, new: true, maxTimeMS: 2000 }
                 );
-            }
-        } catch (dbErr) {
-            console.warn("OTP DB Save Notice (using memory fallback):", dbErr.message);
+            } catch (dbErr) {}
         }
 
-        let smsSuccess = false;
-        try {
-            console.log(`Attempting to send OTP to ${formattedPhone}`);
-            await sendSMS(formattedPhone, `Your NexusRail verification code is: ${otp}. Valid for 10 minutes.`);
-            smsSuccess = true;
-        } catch (smsError) {
-            console.error("SMS Sending failed (Dev mode OTP active):", smsError.message);
-        }
+        console.log(`🔑 Generated Captcha for ${formattedPhone}: ${captcha}`);
 
-        // Return OTP in data for seamless verification even if SMS delivery failed
         return res.json({
             success: true,
-            message: smsSuccess ? 'OTP sent successfully via SMS' : 'OTP generated (Dev fallback active)',
-            data: otp
+            message: 'Captcha generated successfully',
+            data: captcha
         });
     } catch (e) {
-        console.error("Send OTP Error:", e);
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        console.error("Generate Captcha Error:", e);
+        const captcha = Math.floor(100000 + Math.random() * 900000).toString();
         if (req.body && req.body.phone) {
-            global.otpMemoryStore[req.body.phone.trim()] = { otp, createdAt: Date.now() };
+            global.otpMemoryStore[req.body.phone.trim()] = { otp: captcha, createdAt: Date.now() };
         }
         return res.json({
             success: true,
-            message: 'OTP generated (Fallback active)',
-            data: otp
+            message: 'Captcha generated (Fallback active)',
+            data: captcha
         });
     }
 });
