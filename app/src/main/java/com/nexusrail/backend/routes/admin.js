@@ -6,27 +6,15 @@ const LostItem = require('../models/mongo/LostItem');
 const User = require('../models/mongo/User');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-
-// Global Memory DB fallback for 100% uptime
-global.memoryDB = global.memoryDB || {
-    users: [
-        { uid: 'admin_123', name: 'System Admin', email: 'bodigeashritha22@gmail.com', password: 'Ashritha@2007', role: 'admin', isActive: true },
-        { uid: 'admin_7', name: 'Admin', email: 'ashrithan7@gmail.com', password: 'admin123', role: 'admin', isActive: true }
-    ],
-    trains: [
-        { id: '12951', name: 'Rajdhani Express', from_station: 'Delhi', to_station: 'Mumbai', departure: '16:30', arrival: '08:35', base_fare: 1500 },
-        { id: '12004', name: 'Shatabdi Express', from_station: 'Bangalore', to_station: 'Chennai', departure: '06:00', arrival: '11:00', base_fare: 650 }
-    ],
-    bookings: [],
-    lostItems: []
-};
+const { getDB, saveDB } = require('../config/memoryDB');
 
 // 1. DASHBOARD STATS
 router.get('/stats', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const dbPool = require('../config/mysql').getPool ? require('../config/mysql').getPool() : pool;
-        let trainRows = [{ count: global.memoryDB.trains.length }];
-        let bookingRows = [{ count: global.memoryDB.bookings.length }];
+        let trainRows = [{ count: db.trains.length }];
+        let bookingRows = [{ count: db.bookings.length }];
         let todayBookings = [{ count: 0, revenue: 0 }];
 
         try {
@@ -49,18 +37,18 @@ router.get('/stats', auth, role('admin'), async (req, res) => {
             if (tb) todayBookings = tb;
         } catch (e) {}
 
-        const userCount = global.memoryDB.users.filter(u => u.role === 'user').length;
-        const staffCount = global.memoryDB.users.filter(u => u.role === 'staff').length;
-        const lostCount = global.memoryDB.lostItems.filter(i => i.type === 'LOST').length;
-        const foundCount = global.memoryDB.lostItems.filter(i => i.type === 'FOUND').length;
-        const solvedCount = global.memoryDB.lostItems.filter(i => ['CLOSED', 'RETURNED'].includes(i.status)).length;
-        const openCount = global.memoryDB.lostItems.filter(i => i.status === 'OPEN').length;
+        const userCount = db.users.filter(u => u.role === 'user').length;
+        const staffCount = db.users.filter(u => u.role === 'staff').length;
+        const lostCount = db.lostItems.filter(i => i.type === 'LOST').length;
+        const foundCount = db.lostItems.filter(i => i.type === 'FOUND').length;
+        const solvedCount = db.lostItems.filter(i => ['CLOSED', 'RETURNED'].includes(i.status)).length;
+        const openCount = db.lostItems.filter(i => i.status === 'OPEN').length;
 
         res.json({
             success: true,
             data: {
-                active_trains: trainRows[0].count || global.memoryDB.trains.length,
-                total_bookings: bookingRows[0].count || global.memoryDB.bookings.length,
+                active_trains: trainRows[0].count || db.trains.length,
+                total_bookings: bookingRows[0].count || db.bookings.length,
                 today_bookings: todayBookings[0].count,
                 today_revenue: todayBookings[0].revenue,
                 total_users: userCount,
@@ -73,19 +61,20 @@ router.get('/stats', auth, role('admin'), async (req, res) => {
         });
     } catch (e) {
         console.error("Admin Stats Error:", e);
+        const db = getDB();
         res.json({
             success: true,
             data: {
-                active_trains: global.memoryDB.trains.length,
-                total_bookings: global.memoryDB.bookings.length,
+                active_trains: db.trains.length,
+                total_bookings: db.bookings.length,
                 today_bookings: 0,
                 today_revenue: 0,
-                total_users: global.memoryDB.users.filter(u => u.role === 'user').length,
-                total_staff: global.memoryDB.users.filter(u => u.role === 'staff').length,
-                lost_reports: 0,
-                found_reports: 0,
-                solved_cases: 0,
-                open_cases: 0
+                total_users: db.users.filter(u => u.role === 'user').length,
+                total_staff: db.users.filter(u => u.role === 'staff').length,
+                lost_reports: db.lostItems.filter(i => i.type === 'LOST').length,
+                found_reports: db.lostItems.filter(i => i.type === 'FOUND').length,
+                solved_cases: db.lostItems.filter(i => ['CLOSED', 'RETURNED'].includes(i.status)).length,
+                open_cases: db.lostItems.filter(i => i.status === 'OPEN').length
             }
         });
     }
@@ -94,6 +83,7 @@ router.get('/stats', auth, role('admin'), async (req, res) => {
 // 2. MANAGE TRAINS
 router.get('/trains/all', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const dbPool = require('../config/mysql').getPool ? require('../config/mysql').getPool() : pool;
         let trains = [];
         try {
@@ -101,9 +91,8 @@ router.get('/trains/all', auth, role('admin'), async (req, res) => {
             if (rows) trains = rows;
         } catch (e) {}
 
-        // Combine with memoryDB trains
         const map = new Map();
-        global.memoryDB.trains.forEach(t => map.set(t.id, t));
+        db.trains.forEach(t => map.set(t.id.toString(), t));
         trains.forEach(t => map.set(t.id.toString(), {
             id: t.id.toString(),
             name: t.name,
@@ -126,7 +115,8 @@ router.get('/trains/all', auth, role('admin'), async (req, res) => {
         }));
         res.json({ success: true, data: formatted });
     } catch (e) {
-        const formatted = global.memoryDB.trains.map(t => ({
+        const db = getDB();
+        const formatted = db.trains.map(t => ({
             id: t.id.toString(),
             trainNumber: t.id,
             name: t.name,
@@ -142,6 +132,7 @@ router.get('/trains/all', auth, role('admin'), async (req, res) => {
 
 router.post('/trains/add', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const dbPool = require('../config/mysql').getPool ? require('../config/mysql').getPool() : pool;
         const { name, number, from, to, departure, arrival, baseFare } = req.body;
         if (!name || !number || !from || !to || !departure || !arrival) {
@@ -149,7 +140,8 @@ router.post('/trains/add', auth, role('admin'), async (req, res) => {
         }
 
         const newTrain = { id: number.toString(), name, from_station: from, to_station: to, departure, arrival, base_fare: baseFare || 0 };
-        global.memoryDB.trains.push(newTrain);
+        db.trains.push(newTrain);
+        saveDB();
 
         try {
             await dbPool.query(
@@ -166,11 +158,13 @@ router.post('/trains/add', auth, role('admin'), async (req, res) => {
 
 router.put('/trains/:id', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const dbPool = require('../config/mysql').getPool ? require('../config/mysql').getPool() : pool;
         const { name, number, from, to, departure, arrival, baseFare } = req.body;
-        const idx = global.memoryDB.trains.findIndex(t => t.id === req.params.id);
+        const idx = db.trains.findIndex(t => t.id === req.params.id);
         if (idx !== -1) {
-            global.memoryDB.trains[idx] = { id: req.params.id, name, from_station: from, to_station: to, departure, arrival, base_fare: baseFare || 0 };
+            db.trains[idx] = { id: req.params.id, name, from_station: from, to_station: to, departure, arrival, base_fare: baseFare || 0 };
+            saveDB();
         }
         try {
             await dbPool.query(
@@ -186,8 +180,10 @@ router.put('/trains/:id', auth, role('admin'), async (req, res) => {
 
 router.delete('/trains/:id', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const dbPool = require('../config/mysql').getPool ? require('../config/mysql').getPool() : pool;
-        global.memoryDB.trains = global.memoryDB.trains.filter(t => t.id !== req.params.id);
+        db.trains = db.trains.filter(t => t.id !== req.params.id);
+        saveDB();
         try {
             await dbPool.query('DELETE FROM trains WHERE id = ?', [req.params.id]);
         } catch (e) {}
@@ -200,12 +196,13 @@ router.delete('/trains/:id', auth, role('admin'), async (req, res) => {
 // 3. MANAGE STAFF & USERS
 router.post('/staff/add', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const { name, email, phone, password } = req.body;
         if (!name || !email || !password) {
             return res.status(400).json({ success: false, message: 'Name, email and password are required' });
         }
 
-        let existing = global.memoryDB.users.find(u => u.email === email);
+        let existing = db.users.find(u => u.email === email);
         if (!existing && mongoose.connection.readyState === 1) {
             try {
                 existing = await User.findOne({ email }).maxTimeMS(1500);
@@ -220,7 +217,8 @@ router.post('/staff/add', auth, role('admin'), async (req, res) => {
         const uid = 'staff_' + Math.random().toString(36).substr(2, 9);
 
         const newStaff = { uid, name, email, phone: phone || '', role: 'staff', staffStation: '', password: hashedPassword };
-        global.memoryDB.users.push(newStaff);
+        db.users.push(newStaff);
+        saveDB();
 
         if (mongoose.connection.readyState === 1) {
             try {
@@ -240,7 +238,8 @@ router.post('/staff/add', auth, role('admin'), async (req, res) => {
 
 router.get('/staff', auth, role('admin'), async (req, res) => {
     try {
-        let memStaff = global.memoryDB.users.filter(u => u.role === 'staff').map(u => {
+        const db = getDB();
+        let memStaff = db.users.filter(u => u.role === 'staff').map(u => {
             const copy = { ...u };
             delete copy.password;
             return copy;
@@ -260,7 +259,8 @@ router.get('/staff', auth, role('admin'), async (req, res) => {
 
         res.json({ success: true, data: memStaff });
     } catch (e) {
-        const memStaff = global.memoryDB.users.filter(u => u.role === 'staff').map(u => {
+        const db = getDB();
+        const memStaff = db.users.filter(u => u.role === 'staff').map(u => {
             const copy = { ...u };
             delete copy.password;
             return copy;
@@ -271,7 +271,9 @@ router.get('/staff', auth, role('admin'), async (req, res) => {
 
 router.delete('/staff/:id', auth, role('admin'), async (req, res) => {
     try {
-        global.memoryDB.users = global.memoryDB.users.filter(u => u.uid !== req.params.id && u._id?.toString() !== req.params.id);
+        const db = getDB();
+        db.users = db.users.filter(u => u.uid !== req.params.id && u._id?.toString() !== req.params.id);
+        saveDB();
         if (mongoose.connection.readyState === 1) {
             try {
                 await User.findByIdAndDelete(req.params.id);
@@ -285,7 +287,8 @@ router.delete('/staff/:id', auth, role('admin'), async (req, res) => {
 
 router.get('/users', auth, role('admin'), async (req, res) => {
     try {
-        let memUsers = global.memoryDB.users.filter(u => u.role === 'user').map(u => {
+        const db = getDB();
+        let memUsers = db.users.filter(u => u.role === 'user').map(u => {
             const copy = { ...u };
             delete copy.password;
             return copy;
@@ -305,7 +308,8 @@ router.get('/users', auth, role('admin'), async (req, res) => {
 
         res.json({ success: true, data: memUsers });
     } catch (e) {
-        const memUsers = global.memoryDB.users.filter(u => u.role === 'user').map(u => {
+        const db = getDB();
+        const memUsers = db.users.filter(u => u.role === 'user').map(u => {
             const copy = { ...u };
             delete copy.password;
             return copy;
@@ -316,7 +320,9 @@ router.get('/users', auth, role('admin'), async (req, res) => {
 
 router.delete('/users/:id', auth, role('admin'), async (req, res) => {
     try {
-        global.memoryDB.users = global.memoryDB.users.filter(u => u.uid !== req.params.id && u._id?.toString() !== req.params.id);
+        const db = getDB();
+        db.users = db.users.filter(u => u.uid !== req.params.id && u._id?.toString() !== req.params.id);
+        saveDB();
         if (mongoose.connection.readyState === 1) {
             try {
                 await User.findByIdAndDelete(req.params.id);
@@ -331,16 +337,20 @@ router.delete('/users/:id', auth, role('admin'), async (req, res) => {
 // 4. ASSIGN TRAINS TO STAFF
 router.post('/staff/assign-train', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const { staffUid, trainNumber } = req.body;
         if (!staffUid || !trainNumber) {
             return res.status(400).json({ success: false, message: 'Staff UID and Train Number are required' });
         }
 
-        let staff = global.memoryDB.users.find(u => u.uid === staffUid && u.role === 'staff');
+        let staff = db.users.find(u => u.uid === staffUid && u.role === 'staff');
         if (staff) {
             staff.staffStation = trainNumber;
+            saveDB();
         } else {
             staff = { uid: staffUid, name: 'Staff Member', staffStation: trainNumber };
+            db.users.push(staff);
+            saveDB();
         }
 
         if (mongoose.connection.readyState === 1) {
@@ -362,8 +372,9 @@ router.post('/staff/assign-train', auth, role('admin'), async (req, res) => {
 // 5. GLOBAL BOOKINGS
 router.get('/bookings', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const dbPool = require('../config/mysql').getPool ? require('../config/mysql').getPool() : pool;
-        let bookings = global.memoryDB.bookings;
+        let bookings = db.bookings;
         try {
             const [rows] = await dbPool.query(`
                 SELECT
@@ -388,15 +399,17 @@ router.get('/bookings', auth, role('admin'), async (req, res) => {
         } catch (e) {}
         res.json({ success: true, data: bookings });
     } catch (e) {
-        res.json({ success: true, data: global.memoryDB.bookings });
+        const db = getDB();
+        res.json({ success: true, data: db.bookings });
     }
 });
 
 // 5. LOST & FOUND - Full admin control
 router.get('/lost-found', auth, role('admin', 'staff'), async (req, res) => {
     try {
+        const db = getDB();
         const { status, type } = req.query;
-        let items = global.memoryDB.lostItems;
+        let items = db.lostItems;
 
         if (mongoose.connection.readyState === 1) {
             try {
@@ -410,23 +423,26 @@ router.get('/lost-found', auth, role('admin', 'staff'), async (req, res) => {
         }
         res.json({ success: true, data: items });
     } catch (e) {
-        res.json({ success: true, data: global.memoryDB.lostItems });
+        const db = getDB();
+        res.json({ success: true, data: db.lostItems });
     }
 });
 
 router.put('/lost-found/:id', auth, role('admin'), async (req, res) => {
     try {
+        const db = getDB();
         const { status, adminNote } = req.body;
-        let item = global.memoryDB.lostItems.find(i => i._id?.toString() === req.params.id || i.id === req.params.id);
+        let item = db.lostItems.find(i => i._id?.toString() === req.params.id || i.id === req.params.id);
         if (!item) {
-            item = { _id: req.params.id, status: status || 'OPEN' };
-            global.memoryDB.lostItems.push(item);
+            item = { _id: req.params.id, status: status || 'OPEN', staffNotes: [] };
+            db.lostItems.push(item);
         }
         if (status) item.status = status;
         if (adminNote) {
             item.staffNotes = item.staffNotes || [];
             item.staffNotes.push({ note: adminNote, timestamp: new Date() });
         }
+        saveDB();
 
         if (mongoose.connection.readyState === 1) {
             try {
@@ -448,7 +464,9 @@ router.put('/lost-found/:id', auth, role('admin'), async (req, res) => {
 
 router.delete('/lost-found/:id', auth, role('admin'), async (req, res) => {
     try {
-        global.memoryDB.lostItems = global.memoryDB.lostItems.filter(i => i._id?.toString() !== req.params.id && i.id !== req.params.id);
+        const db = getDB();
+        db.lostItems = db.lostItems.filter(i => i._id?.toString() !== req.params.id && i.id !== req.params.id);
+        saveDB();
         if (mongoose.connection.readyState === 1) {
             try {
                 await LostItem.findByIdAndDelete(req.params.id);
