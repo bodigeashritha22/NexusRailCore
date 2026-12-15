@@ -343,95 +343,17 @@
                                 android:textSize="14sp"/>
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <!-- OTP Section (Initially Hidden or just more prominent) -->
-                        <LinearLayout
-                            android:id="@+id/layoutOtpSection"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:visibility="visible">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:gravity="center_vertical"
-                                android:background="@drawable/bg_otp_info"
-                                android:padding="12dp"
-                                android:layout_marginTop="20dp"
-                                android:layout_marginBottom="12dp">
-
-                                <androidx.appcompat.widget.AppCompatImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:src="@drawable/ic_sms"
-                                    android:contentDescription="@string/otp"
-                                    app:tint="@color/primary_blue" />
-
-                                <TextView
-                                    android:id="@+id/tvOtpInfo"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:layout_marginStart="8dp"
-                                    android:text="@string/otp_info_default"
-                                    android:textColor="@color/primary_blue"
-                                    android:textSize="12sp"/>
-
-                            </LinearLayout>
-
-                            <!-- OTP Input Boxes (6 digits) -->
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:gravity="center"
-                                android:layout_marginBottom="8dp">
-
-                                <EditText android:id="@+id/otp1" style="@style/OtpEditText" android:importantForAutofill="no" tools:ignore="LabelFor" />
-                                <EditText android:id="@+id/otp2" style="@style/OtpEditText" android:importantForAutofill="no" tools:ignore="LabelFor" />
-                                <EditText android:id="@+id/otp3" style="@style/OtpEditText" android:importantForAutofill="no" tools:ignore="LabelFor" />
-                                <EditText android:id="@+id/otp4" style="@style/OtpEditText" android:importantForAutofill="no" tools:ignore="LabelFor" />
-                                <EditText android:id="@+id/otp5" style="@style/OtpEditText" android:importantForAutofill="no" tools:ignore="LabelFor" />
-                                <EditText android:id="@+id/otp6" style="@style/OtpEditText" android:importantForAutofill="no" tools:ignore="LabelFor" />
-
-                            </LinearLayout>
-
-                            <!-- Resend OTP -->
-                            <TextView
-                                android:id="@+id/tvResendOtp"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center"
-                                android:text="@string/resend_otp_countdown"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp"
-                                android:layout_marginBottom="20dp"/>
-
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSendOtp"
-                            android:layout_width="match_parent"
-                            android:layout_height="54dp"
-                            android:text="@string/send_otp"
-                            android:textSize="15sp"
-                            android:fontFamily="sans-serif-medium"
-                            app:cornerRadius="27dp"
-                            app:backgroundTint="@color/primary_blue"/>
-
-
+                        <!-- Register Button -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnStep2Next"
                             android:layout_width="match_parent"
                             android:layout_height="54dp"
-                            android:layout_marginTop="10dp"
-                            android:text="@string/verify_continue"
+                            android:layout_marginTop="24dp"
+                            android:text="@string/create_account"
                             android:textSize="15sp"
                             android:fontFamily="sans-serif-medium"
-                            android:visibility="gone"
                             app:cornerRadius="27dp"
-                            app:backgroundTint="@color/success_green"/>
+                            app:backgroundTint="@color/primary_blue"/>
 
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>

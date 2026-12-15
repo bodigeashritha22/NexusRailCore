@@ -2,23 +2,18 @@ package com.nexusrail.core.ui.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.CountDownTimer;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
-import android.widget.EditText;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.nexusrail.core.BuildConfig;
 import com.nexusrail.core.R;
 import com.nexusrail.core.databinding.ActivityRegisterBinding;
 import com.nexusrail.core.model.ApiResponse;
-import com.nexusrail.core.model.LoginResponse;
 import com.nexusrail.core.model.User;
 import com.nexusrail.core.network.ApiClient;
 import com.nexusrail.core.utils.SessionManager;
@@ -34,9 +29,6 @@ public class RegisterActivity extends AppCompatActivity {
     private FirebaseAuth mAuth;
     private int currentStep = 1;
     private String selectedGender = "";
-    private CountDownTimer otpTimer;
-    private boolean otpSent = false;
-    private boolean otpVerified = false;
 
     // Step 1 data
     private String name, email, phone, dob;
@@ -51,7 +43,6 @@ public class RegisterActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         setupClickListeners();
         setupPasswordStrengthWatcher();
-        setupOtpAutoFocus();
         showStep(1, false);
     }
 
@@ -84,13 +75,8 @@ public class RegisterActivity extends AppCompatActivity {
                 b.tvStepSubtitle.setText(getString(R.string.step_1_subtitle));
                 break;
             case 2:
-                b.tvStepTitle.setText(getString(R.string.step_2_title));
-                b.tvStepSubtitle.setText(getString(R.string.step_2_subtitle));
-                b.tvOtpInfo.setText(getString(R.string.otp_sent_to, maskPhone(phone)));
-                b.layoutOtpSection.setVisibility(View.VISIBLE); // Make visible by default for easier debugging
-                b.btnSendOtp.setVisibility(View.VISIBLE);
-                b.btnSendOtp.setEnabled(true);
-                b.btnSendOtp.setText(getString(R.string.send_otp));
+                b.tvStepTitle.setText("Set Password");
+                b.tvStepSubtitle.setText("Create a secure password for your account");
                 break;
             case 3:
                 b.tvStepTitle.setText(getString(R.string.step_3_title));
@@ -117,14 +103,12 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void updateStepDots(int step) {
-        // Reset all dots to inactive size
         animateDot(b.dot1, step == 1);
         animateDot(b.dot2, step == 2);
         animateDot(b.dot3, step == 3);
     }
 
     private void animateDot(View dot, boolean active) {
-        int targetWidth = active ? dpToPx(20) : dpToPx(8);
         dot.setBackgroundResource(active
                 ? R.drawable.bg_step_dot_active
                 : R.drawable.bg_step_dot_inactive);
@@ -133,11 +117,11 @@ public class RegisterActivity extends AppCompatActivity {
                 .start();
     }
 
-    // ─── Gender Selection ───────────────────────────────────────────────────
+    // ─── Click Listeners ────────────────────────────────────────────────────
 
     private void setupClickListeners() {
         b.btnBack.setOnClickListener(v -> {
-            if (currentStep > 1) {
+            if (currentStep > 1 && currentStep < 3) {
                 showStep(currentStep - 1, false);
             } else {
                 finish();
@@ -153,11 +137,8 @@ public class RegisterActivity extends AppCompatActivity {
         // Step 1 Next
         b.btnStep1Next.setOnClickListener(v -> validateAndProceedStep1());
 
-        // Send OTP
-        b.btnSendOtp.setOnClickListener(v -> sendOtp());
-
-        // Step 2 Next (Verify & Continue)
-        b.btnStep2Next.setOnClickListener(v -> verifyOtpAndRegister());
+        // Step 2 Next (Direct Registration without OTP)
+        b.btnStep2Next.setOnClickListener(v -> validateAndRegister());
 
         // Go to Login
         b.btnGoToLogin.setOnClickListener(v -> {
@@ -179,7 +160,6 @@ public class RegisterActivity extends AppCompatActivity {
     private void selectGender(String gender) {
         selectedGender = gender;
 
-        // Reset all
         b.btnGenderMale.setBackgroundTintList(null);
         b.btnGenderFemale.setBackgroundTintList(null);
         b.btnGenderOther.setBackgroundTintList(null);
@@ -187,7 +167,6 @@ public class RegisterActivity extends AppCompatActivity {
         b.btnGenderFemale.setStrokeColorResource(R.color.border_color);
         b.btnGenderOther.setStrokeColorResource(R.color.border_color);
 
-        // Highlight selected with scale pulse
         com.google.android.material.button.MaterialButton active;
         switch (gender) {
             case "female": active = b.btnGenderFemale; break;
@@ -259,10 +238,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
 
         if (valid) {
-            // Calculate age
             age = calculateAge(dob);
-
-            // Animate button success
             b.btnStep1Next.setText(getString(R.string.processing));
             b.btnStep1Next.setEnabled(false);
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
@@ -317,70 +293,9 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
-    // ─── OTP Auto-Focus ─────────────────────────────────────────────────────
+    // ─── Direct Registration (No OTP) ───────────────────────────────────────
 
-    private void setupOtpAutoFocus() {
-        android.widget.EditText[] otpFields = {
-                b.otp1, b.otp2, b.otp3, b.otp4, b.otp5, b.otp6
-        };
-
-        for (int i = 0; i < otpFields.length; i++) {
-            final int idx = i;
-            otpFields[i].addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
-                @Override public void afterTextChanged(Editable s) {}
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    if (s.length() == 1) {
-                        // Animate the filled box
-                        otpFields[idx].setBackgroundResource(R.drawable.bg_otp_box_filled);
-                        otpFields[idx].animate().scaleX(1.1f).scaleY(1.1f).setDuration(80)
-                                .withEndAction(() ->
-                                        otpFields[idx].animate().scaleX(1f).scaleY(1f)
-                                                .setDuration(80).start()).start();
-                        // Move to next field
-                        if (idx < otpFields.length - 1) otpFields[idx + 1].requestFocus();
-                        // Check if all filled
-                        if (idx == otpFields.length - 1) checkAllOtpFilled(otpFields);
-                    } else if (s.length() == 0) {
-                        otpFields[idx].setBackgroundResource(R.drawable.bg_otp_box);
-                        if (idx > 0) otpFields[idx - 1].requestFocus();
-                    }
-                }
-            });
-        }
-    }
-
-    private void checkAllOtpFilled(EditText[] fields) {
-        boolean allFilled = true;
-        for (EditText f : fields) {
-            if (TextUtils.isEmpty(f.getText())) {
-                allFilled = false;
-                break;
-            }
-        }
-        // Always show the boxes in Step 2, but show the Verify button only when filled
-        if (allFilled) {
-            b.btnStep2Next.setVisibility(View.VISIBLE);
-            b.btnStep2Next.setAlpha(0f);
-            b.btnStep2Next.animate().alpha(1f).setDuration(300).start();
-        } else {
-            b.btnStep2Next.setVisibility(View.GONE);
-        }
-    }
-
-    private String getOtpValue() {
-        return b.otp1.getText().toString()
-                + b.otp2.getText().toString()
-                + b.otp3.getText().toString()
-                + b.otp4.getText().toString()
-                + b.otp5.getText().toString()
-                + b.otp6.getText().toString();
-    }
-
-    // ─── OTP Send ────────────────────────────────────────────────────────────
-
-    private void sendOtp() {
+    private void validateAndRegister() {
         String password = b.etRegPassword.getText().toString().trim();
         String confirm  = b.etConfirmPassword.getText().toString().trim();
 
@@ -397,155 +312,41 @@ public class RegisterActivity extends AppCompatActivity {
         b.tilRegPassword.setError(null);
         b.tilConfirmPassword.setError(null);
 
-        b.btnSendOtp.setEnabled(false);
-        b.btnSendOtp.setText(getString(R.string.sending_otp));
-
-        // Call backend to send OTP via Twilio
-        Map<String, String> body = new HashMap<>();
-        body.put("phone", phone);
-
-        ApiClient.getService().sendOtp(body).enqueue(new Callback<ApiResponse<String>>() {
-            @Override
-            public void onResponse(Call<ApiResponse<String>> call,
-                                   Response<ApiResponse<String>> response) {
-                if (response.isSuccessful() && response.body() != null
-                        && response.body().isSuccess()) {
-
-                    otpSent = true;
-                    b.btnSendOtp.setText(getString(R.string.otp_sent_status));
-                    b.layoutOtpSection.setVisibility(View.VISIBLE);
-                    b.layoutOtpSection.setAlpha(0f);
-                    b.layoutOtpSection.animate().alpha(1f).setDuration(400).start();
-
-                    String infoText = getString(R.string.otp_sent_to, maskPhone(phone));
-                    String devOtp = response.body().getData();
-                    if (!TextUtils.isEmpty(devOtp)) {
-                        infoText = "OTP sent to " + maskPhone(phone) + " (Code: " + devOtp + ")";
-                        Toast.makeText(RegisterActivity.this,
-                                "Verification OTP: " + devOtp, Toast.LENGTH_LONG).show();
-                    }
-                    b.tvOtpInfo.setText(infoText);
-                    startOtpCountdown();
-                } else {
-                    b.btnSendOtp.setEnabled(true);
-                    b.btnSendOtp.setText(getString(R.string.send_otp));
-                    String errorMsg = getString(R.string.otp_failed_send);
-                    if (response.body() != null && !TextUtils.isEmpty(response.body().getMessage())) {
-                        errorMsg = response.body().getMessage();
-                    } else if (response.errorBody() != null) {
-                        try {
-                            errorMsg = response.errorBody().string();
-                        } catch (Exception ignored) {}
-                    }
-                    Toast.makeText(RegisterActivity.this, errorMsg, Toast.LENGTH_LONG).show();
-                }
-            }
-            @Override
-            public void onFailure(Call<ApiResponse<String>> call, Throwable t) {
-                b.btnSendOtp.setEnabled(true);
-                b.btnSendOtp.setText(getString(R.string.send_otp));
-                Toast.makeText(RegisterActivity.this,
-                        "Network Error: " + t.getMessage(), Toast.LENGTH_LONG).show();
-            }
-        });
-    }
-
-    private void startOtpCountdown() {
-        if (otpTimer != null) otpTimer.cancel();
-        otpTimer = new CountDownTimer(60000, 1000) {
-            @Override public void onTick(long ms) {
-                long seconds = ms / 1000;
-                b.tvResendOtp.setText(getString(R.string.resend_otp_format, seconds));
-                b.tvResendOtp.setTextColor(getColor(R.color.text_secondary));
-            }
-            @Override public void onFinish() {
-                b.tvResendOtp.setText(getString(R.string.resend_otp_action));
-                b.tvResendOtp.setTextColor(getColor(R.color.primary_blue));
-                b.tvResendOtp.setOnClickListener(v -> sendOtp());
-            }
-        }.start();
-    }
-
-    // ─── OTP Verify & Register ───────────────────────────────────────────────
-
-    private void verifyOtpAndRegister() {
-        String otpValue = getOtpValue();
-        if (otpValue.length() < 6) {
-            Toast.makeText(this, getString(R.string.enter_6_digit_otp), Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        b.btnStep2Next.setEnabled(false);
-        b.btnStep2Next.setText(getString(R.string.verifying));
-
-        Map<String, String> verifyBody = new HashMap<>();
-        verifyBody.put("phone", phone);
-        verifyBody.put("otp",   otpValue);
-
-        ApiClient.getService().verifyOtp(verifyBody)
-                .enqueue(new Callback<ApiResponse<LoginResponse>>() {
-                    @Override
-                    public void onResponse(Call<ApiResponse<LoginResponse>> call,
-                                           Response<ApiResponse<LoginResponse>> response) {
-                        if (response.isSuccessful() && response.body() != null
-                                && response.body().isSuccess()) {
-                            otpVerified = true;
-                            registerWithFirebase();
-                        } else {
-                            b.btnStep2Next.setEnabled(true);
-                            b.btnStep2Next.setText(getString(R.string.verify_continue));
-                            shakeOtpBoxes();
-                            Toast.makeText(RegisterActivity.this,
-                                    getString(R.string.invalid_otp), Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                    @Override
-                    public void onFailure(Call<ApiResponse<LoginResponse>> c, Throwable t) {
-                        b.btnStep2Next.setEnabled(true);
-                        b.btnStep2Next.setText(getString(R.string.verify_continue));
-                        Toast.makeText(RegisterActivity.this,
-                                "Verification Error: " + t.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                });
+        registerWithFirebase();
     }
 
     private void registerWithFirebase() {
         String password = b.etRegPassword.getText().toString().trim();
         
-        // Progress UI
         b.btnStep2Next.setEnabled(false);
-        b.btnStep2Next.setText("Finalizing Registration...");
+        b.btnStep2Next.setText("Creating Account...");
 
         mAuth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
-                            // Update Firebase display name
                             com.google.firebase.auth.UserProfileChangeRequest profileUpdates =
                                     new com.google.firebase.auth.UserProfileChangeRequest.Builder()
                                             .setDisplayName(name)
                                             .build();
                             user.updateProfile(profileUpdates);
-
                             user.sendEmailVerification();
+
                             user.getIdToken(true).addOnSuccessListener(tokenResult ->
                                     saveUserToBackend(user.getUid(), tokenResult.getToken(), password));
                         }
                     } else {
                         b.btnStep2Next.setEnabled(true);
-                        b.btnStep2Next.setText("Verify & Continue");
+                        b.btnStep2Next.setText("Create Account");
                         
-                        String errorMsg = "Firebase Error: ";
+                        String errorMsg = "Registration Failed: ";
                         if (task.getException() != null) {
                             errorMsg += task.getException().getMessage();
                         } else {
-                            errorMsg += "Unknown registration failure";
+                            errorMsg += "Unknown error";
                         }
-                        
-                        // CLEAR ERROR MESSAGE - NO MORE GENERIC "INTERNAL ERROR"
                         Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
-                        android.util.Log.e("REG_ERROR", "Firebase Failed: " + errorMsg);
                     }
                 });
     }
@@ -568,42 +369,39 @@ public class RegisterActivity extends AppCompatActivity {
             public void onResponse(Call<ApiResponse<User>> call,
                                    Response<ApiResponse<User>> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    if (otpTimer != null) otpTimer.cancel();
-                    
-                    // Populate SessionManager so the user can book immediately
                     User newUser = response.body().getData();
                     if (newUser != null) {
                         SessionManager.getInstance(RegisterActivity.this).saveSession(
-                                firebaseToken, // Use firebaseToken as temp token
+                                firebaseToken,
                                 newUser.getUid(),
                                 newUser.getRole(),
                                 newUser.getName(),
                                 newUser.getEmail(),
                                 newUser.getPhone(),
                                 newUser.getGender(),
-                                RegisterActivity.this.age, // Use the locally calculated age
+                                RegisterActivity.this.age,
                                 newUser.getPhotoUrl(),
                                 0, 0f
                         );
                     }
-
                     showStep(3, true);
                 } else {
+                    b.btnStep2Next.setEnabled(true);
+                    b.btnStep2Next.setText("Create Account");
                     String error = "Backend Registration Failed";
                     try {
                         if (response.errorBody() != null) {
                             error += ": " + response.errorBody().string();
                         }
-                    } catch (Exception e) {
-                        error += ": " + response.message();
-                    }
+                    } catch (Exception e) {}
                     Toast.makeText(RegisterActivity.this, error, Toast.LENGTH_LONG).show();
                 }
             }
             @Override
             public void onFailure(Call<ApiResponse<User>> c, Throwable t) {
-                Toast.makeText(RegisterActivity.this,
-                        "Registration Error: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                b.btnStep2Next.setEnabled(true);
+                b.btnStep2Next.setText("Create Account");
+                Toast.makeText(RegisterActivity.this, "Registration Error: " + t.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -632,43 +430,5 @@ public class RegisterActivity extends AppCompatActivity {
                         0f, 18f, -18f, 12f, -12f, 6f, -6f, 0f)
                 .setDuration(450)
                 .start();
-    }
-
-    private void shakeOtpBoxes() {
-        EditText[] boxes = {b.otp1, b.otp2, b.otp3, b.otp4, b.otp5, b.otp6};
-        for (EditText box : boxes) {
-            box.setBackgroundResource(R.drawable.bg_otp_box_error);
-        }
-        android.animation.ObjectAnimator.ofFloat(b.layoutStep2, "translationX",
-                        0f, 14f, -14f, 8f, -8f, 0f)
-                .setDuration(400)
-                .start();
-
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            for (EditText box : boxes) {
-                if (!TextUtils.isEmpty(box.getText())) {
-                    box.setBackgroundResource(R.drawable.bg_otp_box_filled);
-                } else {
-                    box.setBackgroundResource(R.drawable.bg_otp_box);
-                }
-            }
-        }, 500);
-    }
-
-    private String maskPhone(String phone) {
-        if (phone == null || phone.length() < 4) return phone;
-        return phone.substring(0, phone.length() - 4)
-                .replaceAll("\\d", "*")
-                + phone.substring(phone.length() - 4);
-    }
-
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (otpTimer != null) otpTimer.cancel();
     }
 }

@@ -126,6 +126,8 @@ public class ManageStaffActivity extends AppCompatActivity implements StaffAdapt
     public void onAssignTrain(User staff) {
         EditText etTrainNumber = new EditText(this);
         etTrainNumber.setHint("Enter Train Number");
+        etTrainNumber.setTextColor(getColor(android.R.color.black));
+        etTrainNumber.setHintTextColor(getColor(R.color.text_secondary));
         etTrainNumber.setPadding(50, 40, 50, 40);
 
         new AlertDialog.Builder(this)
