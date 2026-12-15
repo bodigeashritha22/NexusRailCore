@@ -419,18 +419,25 @@ public class RegisterActivity extends AppCompatActivity {
 
                     String infoText = getString(R.string.otp_sent_to, maskPhone(phone));
                     String devOtp = response.body().getData();
-                    if (BuildConfig.DEBUG && !TextUtils.isEmpty(devOtp)) {
-                        infoText = "OTP sent to " + maskPhone(phone) + " (Dev OTP: " + devOtp + ")";
+                    if (!TextUtils.isEmpty(devOtp)) {
+                        infoText = "OTP sent to " + maskPhone(phone) + " (Code: " + devOtp + ")";
                         Toast.makeText(RegisterActivity.this,
-                                "Dev OTP: " + devOtp, Toast.LENGTH_LONG).show();
+                                "Verification OTP: " + devOtp, Toast.LENGTH_LONG).show();
                     }
                     b.tvOtpInfo.setText(infoText);
                     startOtpCountdown();
                 } else {
                     b.btnSendOtp.setEnabled(true);
                     b.btnSendOtp.setText(getString(R.string.send_otp));
-                    Toast.makeText(RegisterActivity.this,
-                            getString(R.string.otp_failed_send), Toast.LENGTH_SHORT).show();
+                    String errorMsg = getString(R.string.otp_failed_send);
+                    if (response.body() != null && !TextUtils.isEmpty(response.body().getMessage())) {
+                        errorMsg = response.body().getMessage();
+                    } else if (response.errorBody() != null) {
+                        try {
+                            errorMsg = response.errorBody().string();
+                        } catch (Exception ignored) {}
+                    }
+                    Toast.makeText(RegisterActivity.this, errorMsg, Toast.LENGTH_LONG).show();
                 }
             }
             @Override
