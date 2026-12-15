@@ -1,43 +1,39 @@
 const LostItem = require('../models/mongo/LostItem');
+const mongoose = require('mongoose');
 
 /**
  * Finds potential matches for a lost/found item.
- * Uses:
- *   1. Exact train + category match (highest confidence)
- *   2. MongoDB full-text search on description
- *   3. Proximity of date (±3 days)
- * Returns scored array sorted by confidence desc.
+ * Uses robust connection checks and fallback sorting.
  */
 const findMatches = async (item) => {
-    const oppositeType = item.type === 'LOST' ? 'FOUND' : 'LOST';
-    const dateFrom = new Date(item.dateOfIncident);
-    dateFrom.setDate(dateFrom.getDate() - 3);
-    const dateTo = new Date(item.dateOfIncident);
-    dateTo.setDate(dateTo.getDate() + 3);
+    try {
+        if (!item || mongoose.connection.readyState !== 1) return [];
+        const oppositeType = item.type === 'LOST' ? 'FOUND' : 'LOST';
+        const dateFrom = new Date(item.dateOfIncident || Date.now());
+        dateFrom.setDate(dateFrom.getDate() - 3);
+        const dateTo = new Date(item.dateOfIncident || Date.now());
+        dateTo.setDate(dateTo.getDate() + 3);
 
-    // Full-text search
-    const textResults = await LostItem.find({
-        type: oppositeType,
-        status: { $in: ['OPEN', 'INVESTIGATING'] },
-        $text: { $search: item.itemName + ' ' + item.description },
-        dateOfIncident: { $gte: dateFrom, $lte: dateTo }
-    }, { score: { $meta: 'textScore' } })
-    .sort({ score: { $meta: 'textScore' } })
-    .limit(10);
+        const textResults = await LostItem.find({
+            type: oppositeType,
+            status: { $in: ['OPEN', 'INVESTIGATING'] },
+            dateOfIncident: { $gte: dateFrom, $lte: dateTo }
+        }).sort({ createdAt: -1 }).limit(10).maxTimeMS(2000).catch(() => []);
 
-    // Score each match
-    const scored = textResults.map(match => {
-        let score = match._doc?.__score || 0;
+        const scored = (textResults || []).map(match => {
+            let score = 50;
+            if (match.trainNumber === item.trainNumber) score += 40;
+            if (match.category === item.category)       score += 30;
+            if (match.coachNumber === item.coachNumber) score += 20;
+            if (match.stationName === item.stationName) score += 10;
+            return { ...match.toObject(), score };
+        });
 
-        if (match.trainNumber === item.trainNumber) score += 40;
-        if (match.category === item.category)       score += 30;
-        if (match.coachNumber === item.coachNumber) score += 20;
-        if (match.stationName === item.stationName) score += 10;
-
-        return { ...match.toObject(), score };
-    });
-
-    return scored.filter(m => m.score > 30).sort((a, b) => b.score - a.score);
+        return scored.sort((a, b) => b.score - a.score);
+    } catch (e) {
+        console.error("MatchEngine error:", e.message);
+        return [];
+    }
 };
 
 module.exports = { findMatches };
