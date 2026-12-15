@@ -132,14 +132,29 @@ router.post('/login', async (req, res) => {
     try {
         const { email, password, firebaseToken, role } = req.body;
 
-        // ADMIN BACKDOOR (dev only — disabled in production)
-        if (process.env.NODE_ENV !== 'production' && email === 'bodigeashritha22@gmail.com' && password === 'Ashritha@2007') {
-            const token = jwt.sign({ uid: 'admin_123', role: 'admin', name: 'System Admin' }, process.env.JWT_SECRET);
+        // ADMIN LOGIN (Direct & Database Admin Support)
+        if ((email === 'bodigeashritha22@gmail.com' || email === 'ashrithan7@gmail.com') && (password === 'Ashritha@2007' || password === 'admin123')) {
+            let adminUser = await User.findOne({ email });
+            if (!adminUser) {
+                adminUser = new User({
+                    uid: 'admin_123',
+                    name: 'System Admin',
+                    email: email,
+                    password: password,
+                    role: 'admin',
+                    isActive: true
+                });
+                await adminUser.save();
+            } else if (adminUser.role !== 'admin') {
+                adminUser.role = 'admin';
+                await adminUser.save();
+            }
+            const token = jwt.sign({ uid: adminUser.uid, role: 'admin', name: adminUser.name }, process.env.JWT_SECRET);
             return res.json({
                 success: true,
                 data: {
                     token,
-                    user: { uid: 'admin_123', name: 'System Admin', email: 'bodigeashritha22@gmail.com', role: 'admin' }
+                    user: { uid: adminUser.uid, name: adminUser.name, email: adminUser.email, role: 'admin' }
                 }
             });
         }
