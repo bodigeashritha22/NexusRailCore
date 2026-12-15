@@ -18,7 +18,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"http://192.168.0.170:5000/api/\"")
+            buildConfigField("String", "BASE_URL", "\"https://nexusrailcore.onrender.com/api/\"")
         }
         release {
             isMinifyEnabled = false
