@@ -33,7 +33,7 @@ const connectMySQL = async () => {
         password: decodeURIComponent(dbUrl.password),
         database: decodeURIComponent(
             dbUrl.pathname.replace(/^\//, '')
-        ) || 'sys',
+        ) || 'test',
 
         // TiDB Cloud requires secure TLS
         ssl: {
