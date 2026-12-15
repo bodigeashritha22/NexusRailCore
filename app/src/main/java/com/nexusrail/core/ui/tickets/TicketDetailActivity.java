@@ -263,7 +263,8 @@ public class TicketDetailActivity extends AppCompatActivity {
         MutableLiveData<Boolean> successLive = new MutableLiveData<>();
         MutableLiveData<String>  errorLive   = new MutableLiveData<>();
 
-        repo.updateTicketStatus(currentTicket.getPnrNumber(), "COMPLETED", successLive, errorLive);
+        String identifier = currentTicket.getId() != null ? currentTicket.getId() : currentTicket.getPnrNumber();
+        repo.updateTicketStatus(identifier, "COMPLETED", successLive, errorLive);
 
         successLive.observe(this, ok -> {
             if (Boolean.TRUE.equals(ok)) {
@@ -300,7 +301,8 @@ public class TicketDetailActivity extends AppCompatActivity {
         MutableLiveData<Boolean> successLive = new MutableLiveData<>();
         MutableLiveData<String>  errorLive   = new MutableLiveData<>();
 
-        repo.cancelTicket(currentTicket.getPnrNumber(), successLive, errorLive);
+        String identifier = currentTicket.getId() != null ? currentTicket.getId() : currentTicket.getPnrNumber();
+        repo.cancelTicket(identifier, successLive, errorLive);
 
         successLive.observe(this, ok -> {
             if (Boolean.TRUE.equals(ok)) {
