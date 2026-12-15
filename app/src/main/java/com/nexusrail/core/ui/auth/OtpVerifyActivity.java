@@ -145,18 +145,36 @@ public class OtpVerifyActivity extends AppCompatActivity {
         canResend = false;
         b.tvResend.setTextColor(getColor(R.color.text_secondary));
 
-        MutableLiveData<Boolean> successLive = new MutableLiveData<>();
-        MutableLiveData<String>  errorLive   = new MutableLiveData<>();
+        java.util.Map<String, String> body = new java.util.HashMap<>();
+        body.put("phone", phone);
 
-        authRepo.sendOtp(phone, successLive, errorLive);
-        successLive.observe(this, ok -> {
-            if (Boolean.TRUE.equals(ok)) {
-                Toast.makeText(this, "OTP resent", Toast.LENGTH_SHORT).show();
-                startCountdown();
+        com.nexusrail.core.network.ApiClient.getService().sendOtp(body).enqueue(new retrofit2.Callback<com.nexusrail.core.model.ApiResponse<String>>() {
+            @Override
+            public void onResponse(retrofit2.Call<com.nexusrail.core.model.ApiResponse<String>> call,
+                                   retrofit2.Response<com.nexusrail.core.model.ApiResponse<String>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    Toast.makeText(OtpVerifyActivity.this, "OTP resent successfully", Toast.LENGTH_SHORT).show();
+                    String devOtp = response.body().getData();
+                    if (!TextUtils.isEmpty(devOtp)) {
+                        Toast.makeText(OtpVerifyActivity.this, "Verification OTP: " + devOtp, Toast.LENGTH_LONG).show();
+                    }
+                    startCountdown();
+                } else {
+                    canResend = true;
+                    b.tvResend.setText("Resend OTP");
+                    b.tvResend.setTextColor(getColor(R.color.primary_blue));
+                    Toast.makeText(OtpVerifyActivity.this, "Failed to resend OTP", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.nexusrail.core.model.ApiResponse<String>> call, Throwable t) {
+                canResend = true;
+                b.tvResend.setText("Resend OTP");
+                b.tvResend.setTextColor(getColor(R.color.primary_blue));
+                Toast.makeText(OtpVerifyActivity.this, "Network Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
-        errorLive.observe(this, err ->
-                Toast.makeText(this, err, Toast.LENGTH_SHORT).show());
     }
 
     private void startCountdown() {

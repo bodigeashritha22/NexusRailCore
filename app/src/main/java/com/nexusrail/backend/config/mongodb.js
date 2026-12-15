@@ -27,9 +27,10 @@ const connectMongo = async () => {
   try {
     await mongoose.connect(uri, {
       dbName: "nexusrail",
-      serverSelectionTimeoutMS: 10000,
-      connectTimeoutMS: 15000,
-      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 2000,
+      connectTimeoutMS: 3000,
+      bufferCommands: false,
+      maxPoolSize: 5,
     });
     console.log("✅ MongoDB Connected Successfully");
   } catch (err) {
