@@ -43,7 +43,6 @@
         <!-- Auth -->
         <activity android:name=".ui.auth.LoginActivity" />
         <activity android:name=".ui.auth.RegisterActivity" />
-        <activity android:name=".ui.auth.OtpVerifyActivity" />
 
         <!-- Booking -->
         <activity android:name=".ui.booking.SearchTrainActivity" />
