@@ -7,14 +7,29 @@ const connectMongo = async () => {
     return;
   }
 
+  // Event listeners for automatic reconnect and connection monitoring
+  mongoose.connection.on("connected", () => {
+    console.log("✅ Mongoose default connection open");
+  });
+
+  mongoose.connection.on("error", (err) => {
+    console.error("❌ Mongoose default connection error:", err.message);
+  });
+
+  mongoose.connection.on("disconnected", () => {
+    console.warn("⚠️ Mongoose default connection disconnected. Retrying...");
+  });
+
   // Print sanitized URI for debugging (masking password)
   const sanitizedUri = uri.replace(/:([^@]+)@/, ":****@");
   console.log(` Attempting MongoDB connection to: ${sanitizedUri}`);
 
   try {
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 5000,
-      connectTimeoutMS: 10000,
+      dbName: "nexusrail",
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 15000,
+      maxPoolSize: 10,
     });
     console.log("✅ MongoDB Connected Successfully");
   } catch (err) {
