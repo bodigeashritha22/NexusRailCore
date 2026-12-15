@@ -31,17 +31,21 @@ router.post('/send-otp', async (req, res) => {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
         // Save to DB under both formatted and raw phone so lookups never fail
-        await OTP.findOneAndUpdate(
-            { phone: formattedPhone },
-            { phone: formattedPhone, otp, createdAt: new Date() },
-            { upsert: true, new: true }
-        );
-        if (rawPhone !== formattedPhone) {
+        try {
             await OTP.findOneAndUpdate(
-                { phone: rawPhone },
-                { phone: rawPhone, otp, createdAt: new Date() },
+                { phone: formattedPhone },
+                { phone: formattedPhone, otp, createdAt: new Date() },
                 { upsert: true, new: true }
             );
+            if (rawPhone !== formattedPhone) {
+                await OTP.findOneAndUpdate(
+                    { phone: rawPhone },
+                    { phone: rawPhone, otp, createdAt: new Date() },
+                    { upsert: true, new: true }
+                );
+            }
+        } catch (dbErr) {
+            console.warn("OTP DB Save Notice:", dbErr.message);
         }
 
         let smsSuccess = false;
@@ -61,7 +65,7 @@ router.post('/send-otp', async (req, res) => {
         });
     } catch (e) {
         console.error("Send OTP Error:", e);
-        res.status(500).json({ success: false, message: 'Failed to send OTP' });
+        res.status(500).json({ success: false, message: 'Failed to send OTP: ' + e.message });
     }
 });
 
