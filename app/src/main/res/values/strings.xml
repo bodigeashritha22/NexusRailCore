@@ -1,0 +1,77 @@
+<resources>
+    <string name="app_name">NexusRail core</string>
+    <string name="default_web_client_id">154506600941-l5v1a2kpm6ikec81j60skapnnbtfk85k.apps.googleusercontent.com</string>
+
+    <!-- Dashboard Titles -->
+    <string name="admin_dashboard_title">NexusRail Admin</string>
+    <string name="staff_dashboard_title">NexusRail Staff</string>
+    <string name="dashboard_overview">Dashboard Overview</string>
+    <string name="todays_tasks">Today\'s Tasks</string>
+
+    <!-- Admin Stats -->
+    <string name="active_trains">Active Trains</string>
+    <string name="bookings_today">Bookings Today</string>
+
+    <!-- Admin Actions -->
+    <string name="manage_trains">Manage Trains</string>
+    <string name="manage_staff">Manage Staff</string>
+    <string name="view_analytics">View Analytics</string>
+    <string name="admin_panel_label">Admin Panel</string>
+    <string name="staff_portal_label">Staff Portal</string>
+
+    <!-- Staff Actions -->
+    <string name="verify_ticket_qr">Verify Ticket (QR)</string>
+    <string name="lost_found_reports">Lost &amp; Found Reports</string>
+    <string name="my_assigned_train">My Assigned Train</string>
+    <string name="email_address">Email address</string>
+
+    <!-- Registration Strings -->
+    <string name="create_account">Create your account</string>
+    <string name="step_1_subtitle">Step 1 of 3 — Personal details</string>
+    <string name="step_2_title">Secure your account</string>
+    <string name="step_2_subtitle">Step 2 of 3 — Password &amp; OTP</string>
+    <string name="step_3_title">Registration complete!</string>
+    <string name="step_3_subtitle">Step 3 of 3 — All done</string>
+    <string name="otp_sent_to">OTP will be sent to %1$s</string>
+    <string name="welcome_name">Welcome, %1$s!</string>
+    <string name="sending_otp">Sending OTP...</string>
+    <string name="otp_sent_status">OTP Sent</string>
+    <string name="otp_failed_send">Failed to send OTP</string>
+    <string name="network_error">Network error</string>
+    <string name="resend_otp_format">Resend OTP in 0:%02d</string>
+    <string name="resend_otp_action">Resend OTP</string>
+    <string name="enter_6_digit_otp">Enter complete 6-digit OTP</string>
+    <string name="verifying">Verifying...</string>
+    <string name="invalid_otp">Invalid OTP. Try again.</string>
+    <string name="password_min_length">Minimum 8 characters</string>
+    <string name="passwords_mismatch">Passwords do not match</string>
+    <string name="name_required">Full name is required</string>
+    <string name="email_required">Valid email is required</string>
+    <string name="phone_required">Valid phone number is required</string>
+    <string name="gender_required">Please select your gender</string>
+    <string name="processing">Processing...</string>
+    <string name="fill_details_correctly">Please fill all details correctly</string>
+    <string name="full_name">Full name</string>
+    <string name="phone_number">Phone number</string>
+    <string name="gender">Gender</string>
+    <string name="male">Male</string>
+    <string name="female">Female</string>
+    <string name="other">Other</string>
+    <string name="dob">Date of birth</string>
+    <string name="next">Next</string>
+    <string name="create_password">Create password</string>
+    <string name="enter_password_hint">Enter a password</string>
+    <string name="confirm_password">Confirm password</string>
+    <string name="otp_info_default">OTP will be sent to your phone</string>
+    <string name="resend_otp_countdown">Resend OTP in 0:60</string>
+    <string name="send_otp">Send OTP</string>
+    <string name="verify_continue">Verify &amp; Continue</string>
+    <string name="all_set">You\'re all set!</string>
+    <string name="welcome_to_nexusrail">Welcome to NexusRail Core</string>
+    <string name="go_to_login">Go to Login</string>
+    <string name="already_have_account">Already have an account? </string>
+    <string name="login_action">Login</string>
+    <string name="back">Back</string>
+    <string name="otp">OTP</string>
+
+</resources>

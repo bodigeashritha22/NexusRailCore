@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexusRail — Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #0B0B14;
+      --surface:  #111120;
+      --surface2: #1A1A2E;
+      --border:   #2A2A45;
+      --primary:  #4FC3F7;
+      --accent:   #7C4DFF;
+      --success:  #69F0AE;
+      --warning:  #FFB74D;
+      --danger:   #FF5252;
+      --text:     #E8E8F0;
+      --muted:    #6B6B88;
+      --radius:   14px;
+      --font:     'DM Sans', sans-serif;
+      --mono:     'JetBrains Mono', monospace;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { height:100%; }
+    body { font-family:var(--font); background:var(--bg); color:var(--text);
+           display:flex; min-height:100vh; }
+
+    /* ── SIDEBAR ─────────────────────────────────────────── */
+    .sidebar {
+      width:240px; background:var(--surface); border-right:1px solid var(--border);
+      display:flex; flex-direction:column; position:fixed;
+      top:0; left:0; height:100vh; z-index:100; overflow-y:auto;
+    }
+    .sidebar-brand {
+      padding:24px 20px 18px;
+      border-bottom:1px solid var(--border);
+    }
+    .brand-row { display:flex; align-items:center; gap:10px; }
+    .brand-icon {
+      width:34px; height:34px; background:linear-gradient(135deg,#1565C0,#4FC3F7);
+      border-radius:10px; display:flex; align-items:center; justify-content:center;
+    }
+    .brand-icon svg { width:20px; height:20px; }
+    .brand-name { font-size:16px; font-weight:700; color:#fff; }
+    .brand-sub  { font-size:10px; color:var(--primary); letter-spacing:.1em; margin-top:1px; }
+
+    .nav-group { padding:16px 12px 4px; }
+    .nav-label { font-size:9px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.15em; color:var(--muted); padding:0 8px 8px; }
+    .nav-link {
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; border-radius:10px; margin-bottom:2px;
+      cursor:pointer; color:var(--muted); font-size:13.5px; font-weight:500;
+      transition:background .15s, color .15s; text-decoration:none; position:relative;
+    }
+    .nav-link:hover { background:rgba(255,255,255,.05); color:var(--text); }
+    .nav-link.active { background:rgba(79,195,247,.12); color:var(--primary); }
+    .nav-link svg { width:16px; height:16px; flex-shrink:0; }
+    .nav-badge {
+      margin-left:auto; background:var(--danger); color:#fff;
+      font-size:10px; font-weight:700; padding:2px 6px;
+      border-radius:20px; font-family:var(--mono);
+    }
+    .sidebar-footer {
+      margin-top:auto; padding:12px; border-top:1px solid var(--border);
+    }
+    .logout-btn {
+      display:flex; align-items:center; gap:10px; width:100%;
+      padding:10px 12px; border-radius:10px; background:transparent;
+      border:none; color:var(--danger); font-size:13px; font-weight:500;
+      cursor:pointer; font-family:var(--font); transition:background .15s;
+    }
+    .logout-btn:hover { background:rgba(255,82,82,.1); }
+    .logout-btn svg { width:16px; height:16px; }
+
+    /* ── MAIN ────────────────────────────────────────────── */
+    .main { margin-left:240px; flex:1; display:flex; flex-direction:column; min-height:100vh; }
+
+    .topbar {
+      background:var(--surface); border-bottom:1px solid var(--border);
+      padding:0 28px; height:58px; display:flex; align-items:center;
+      justify-content:space-between; position:sticky; top:0; z-index:50;
+    }
+    .topbar-left { display:flex; align-items:center; gap:8px; }
+    .page-title { font-size:15px; font-weight:600; color:var(--text); }
+    .breadcrumb  { font-size:12px; color:var(--muted); }
+
+    .topbar-right { display:flex; align-items:center; gap:12px; }
+    .topbar-btn {
+      padding:7px 16px; border-radius:8px; background:rgba(79,195,247,.1);
+      border:1px solid rgba(79,195,247,.25); color:var(--primary);
+      font-size:12px; font-weight:600; cursor:pointer;
+      font-family:var(--font); transition:background .15s;
+    }
+    .topbar-btn:hover { background:rgba(79,195,247,.2); }
+    .avatar {
+      width:34px; height:34px; border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),var(--primary));
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; font-size:13px; cursor:pointer; color:#fff;
+    }
+
+    /* ── CONTENT ─────────────────────────────────────────── */
+    .content { padding:28px; flex:1; }
+
+    /* ── STATS GRID ──────────────────────────────────────── */
+    .stats-grid {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:16px;
+      margin-bottom:28px;
+    }
+    .stat-card {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:var(--radius); padding:20px; position:relative;
+      overflow:hidden; transition:transform .2s, box-shadow .2s;
+      cursor:default;
+    }
+    .stat-card::before {
+      content:''; position:absolute; top:0; left:0; right:0;
+      height:2px; border-radius:var(--radius) var(--radius) 0 0;
+    }
+    .stat-card.blue::before  { background:var(--primary); }
+    .stat-card.green::before { background:var(--success); }
+    .stat-card.amber::before { background:var(--warning); }
+    .stat-card.red::before   { background:var(--danger);  }
+    .stat-card:hover { transform:translateY(-2px);
+      box-shadow:0 8px 32px rgba(0,0,0,.3); }
+    .stat-icon-wrap {
+      width:44px; height:44px; border-radius:12px;
+      display:flex; align-items:center; justify-content:center; margin-bottom:14px;
+    }
+    .stat-icon-wrap.blue  { background:rgba(79,195,247,.12); }
+    .stat-icon-wrap.green { background:rgba(105,240,174,.12); }
+    .stat-icon-wrap.amber { background:rgba(255,183,77,.12); }
+    .stat-icon-wrap.red   { background:rgba(255,82,82,.12); }
+    .stat-icon-wrap svg   { width:22px; height:22px; }
+    .stat-num   { font-size:32px; font-weight:700; line-height:1; font-family:var(--mono); }
+    .stat-label { font-size:12px; color:var(--muted); margin-top:6px; font-weight:500; }
+    .stat-delta { font-size:11px; margin-top:8px; font-weight:600; }
+    .stat-delta.up   { color:var(--success); }
+    .stat-delta.down { color:var(--danger); }
+
+    /* ── CARD ────────────────────────────────────────────── */
+    .card {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:var(--radius); overflow:hidden; margin-bottom:20px;
+    }
+    .card-header {
+      padding:18px 22px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px;
+    }
+    .card-title { font-size:14px; font-weight:600; }
+    .card-subtitle { font-size:12px; color:var(--muted); margin-top:2px; }
+    .card-body { padding:22px; }
+
+    /* ── TABLE ───────────────────────────────────────────── */
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th {
+      background:rgba(255,255,255,.03); padding:11px 16px;
+      text-align:left; font-size:11px; font-weight:700;
+      text-transform:uppercase; letter-spacing:.08em; color:var(--muted);
+      border-bottom:1px solid var(--border); white-space:nowrap;
+    }
+    td { padding:13px 16px; font-size:13px; border-bottom:1px solid rgba(255,255,255,.04); }
+    tr:last-child td { border-bottom:none; }
+    tr.row-hover:hover td { background:rgba(255,255,255,.03); cursor:pointer; }
+
+    /* ── CHIPS ───────────────────────────────────────────── */
+    .chip {
+      display:inline-block; padding:3px 10px; border-radius:20px;
+      font-size:11px; font-weight:600; font-family:var(--mono); letter-spacing:.03em;
+    }
+    .chip-open          { background:rgba(255,183,77,.15);  color:#FFB74D; }
+    .chip-investigating { background:rgba(79,195,247,.15);  color:#4FC3F7; }
+    .chip-matched       { background:rgba(124,77,255,.15);  color:#B39DDB; }
+    .chip-returned      { background:rgba(105,240,174,.15); color:#69F0AE; }
+    .chip-closed        { background:rgba(107,107,136,.15); color:#9E9EB8; }
+    .chip-resolved      { background:rgba(105,240,174,.15); color:#69F0AE; }
+    .chip-lost          { background:rgba(255,82,82,.12);   color:#FF5252; }
+    .chip-found         { background:rgba(105,240,174,.12); color:#69F0AE; }
+
+    /* ── BUTTONS ─────────────────────────────────────────── */
+    .btn {
+      padding:9px 18px; border:none; border-radius:8px; font-size:13px;
+      font-weight:600; cursor:pointer; transition:all .15s;
+      display:inline-flex; align-items:center; gap:6px;
+      font-family:var(--font);
+    }
+    .btn-primary { background:var(--primary); color:#000; }
+    .btn-primary:hover { background:#81d4fa; }
+    .btn-danger  { background:var(--danger);  color:#fff; }
+    .btn-danger:hover  { background:#ff7575; }
+    .btn-ghost {
+      background:rgba(255,255,255,.06); color:var(--text);
+      border:1px solid var(--border);
+    }
+    .btn-ghost:hover { background:rgba(255,255,255,.1); }
+    .btn-sm { padding:5px 12px; font-size:11px; border-radius:6px; }
+    .btn-icon {
+      width:32px; height:32px; padding:0; border-radius:8px;
+      display:inline-flex; align-items:center; justify-content:center;
+    }
+
+    /* ── TABS ────────────────────────────────────────────── */
+    .tabs {
+      display:flex; gap:4px; background:rgba(255,255,255,.05);
+      border-radius:10px; padding:4px;
+    }
+    .tab {
+      padding:7px 16px; border-radius:7px; cursor:pointer;
+      font-size:12px; font-weight:600; color:var(--muted);
+      transition:all .15s; border:none; background:none;
+      font-family:var(--font);
+    }
+    .tab.active { background:var(--surface); color:var(--primary);
+      box-shadow:0 2px 8px rgba(0,0,0,.2); }
+
+    /* ── FORM ────────────────────────────────────────────── */
+    .form-group { margin-bottom:16px; }
+    .form-label { font-size:11px; font-weight:700; color:var(--muted);
+      text-transform:uppercase; letter-spacing:.08em; display:block; margin-bottom:6px; }
+    .form-input, .form-select, .form-textarea {
+      width:100%; padding:10px 14px;
+      background:rgba(255,255,255,.05); border:1px solid var(--border);
+      border-radius:8px; color:var(--text); font-size:13px;
+      font-family:var(--font); outline:none; transition:border .15s;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color:var(--primary);
+    }
+    .form-select option { background:var(--surface2); }
+    .form-textarea { resize:vertical; min-height:80px; }
+    .form-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+    /* ── MODAL ───────────────────────────────────────────── */
+    .modal-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.6);
+      backdrop-filter:blur(4px); z-index:999;
+      display:none; align-items:center; justify-content:center;
+    }
+    .modal-overlay.show { display:flex; }
+    .modal {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:20px; width:620px; max-width:92vw;
+      max-height:85vh; overflow-y:auto;
+      animation:slideUp .25s ease;
+    }
+    @keyframes slideUp {
+      from { opacity:0; transform:translateY(24px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .modal-header {
+      padding:22px 26px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between; position:sticky; top:0;
+      background:var(--surface2); z-index:1;
+    }
+    .modal-header-title { font-size:16px; font-weight:700; }
+    .modal-body   { padding:24px 26px; }
+    .modal-footer {
+      padding:16px 26px; border-top:1px solid var(--border);
+      display:flex; gap:10px; justify-content:flex-end;
+      position:sticky; bottom:0; background:var(--surface2);
+    }
+    .close-btn {
+      width:30px; height:30px; border-radius:8px; background:rgba(255,255,255,.08);
+      border:none; cursor:pointer; color:var(--muted); font-size:18px;
+      display:flex; align-items:center; justify-content:center;
+      transition:background .15s;
+    }
+    .close-btn:hover { background:rgba(255,255,255,.15); color:var(--text); }
+
+    /* ── SEARCH BAR ──────────────────────────────────────── */
+    .search-wrap {
+      display:flex; align-items:center; gap:10px;
+      background:rgba(255,255,255,.05); border:1px solid var(--border);
+      border-radius:10px; padding:0 14px; width:260px; height:38px;
+    }
+    .search-wrap svg { width:14px; height:14px; color:var(--muted); flex-shrink:0; }
+    .search-wrap input {
+      background:transparent; border:none; outline:none;
+      color:var(--text); font-size:13px; font-family:var(--font); width:100%;
+    }
+    .search-wrap input::placeholder { color:var(--muted); }
+
+    /* ── EMPTY STATE ─────────────────────────────────────── */
+    .empty-state {
+      text-align:center; padding:56px 20px; color:var(--muted);
+    }
+    .empty-state svg { width:48px; height:48px; opacity:.3; margin-bottom:16px; }
+    .empty-state p { font-size:14px; }
+
+    /* ── TOAST ───────────────────────────────────────────── */
+    .toast {
+      position:fixed; bottom:24px; right:24px; z-index:9999;
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:12px; padding:14px 20px; display:flex; align-items:center; gap:12px;
+      font-size:13px; font-weight:500; box-shadow:0 8px 32px rgba(0,0,0,.4);
+      transform:translateY(20px); opacity:0; transition:all .3s;
+      pointer-events:none; min-width:260px;
+    }
+    .toast.show { transform:translateY(0); opacity:1; }
+    .toast.success { border-color:var(--success); }
+    .toast.error   { border-color:var(--danger); }
+    .toast-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .toast.success .toast-dot { background:var(--success); }
+    .toast.error   .toast-dot { background:var(--danger);  }
+
+    /* ── LOADING ─────────────────────────────────────────── */
+    .spinner {
+      width:20px; height:20px; border-radius:50%;
+      border:2px solid rgba(255,255,255,.1); border-top-color:var(--primary);
+      animation:spin .6s linear infinite; display:inline-block;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ── PAGE TRANSITIONS ────────────────────────────────── */
+    .page { display:none; animation:fadeIn .3s ease; }
+    .page.active { display:block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── MISC ────────────────────────────────────────────── */
+    .staff-notes-list { display:flex; flex-direction:column; gap:8px; }
+    .staff-note {
+      background:rgba(255,255,255,.04); border-radius:10px;
+      padding:12px 14px; font-size:12px; border-left:3px solid var(--primary);
+    }
+    .photo-grid { display:flex; gap:8px; flex-wrap:wrap; }
+    .photo-thumb {
+      width:88px; height:88px; object-fit:cover; border-radius:10px;
+      border:2px solid var(--border); cursor:pointer; transition:transform .15s;
+    }
+    .photo-thumb:hover { transform:scale(1.05); }
+
+    .divider { height:1px; background:var(--border); margin:16px 0; }
+
+    .info-grid2 {
+      display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;
+    }
+    .info-block .label { font-size:10px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.1em; color:var(--muted); margin-bottom:4px; }
+    .info-block .value { font-size:14px; font-weight:600; }
+    .info-block .sub   { font-size:12px; color:var(--muted); margin-top:2px; }
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-row">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M4 17V9a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8"/>
+          <circle cx="8.5" cy="17.5" r="1.5" fill="white" stroke="none"/>
+          <circle cx="15.5" cy="17.5" r="1.5" fill="white" stroke="none"/>
+          <path d="M4 15h16"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">NexusRail</div>
+        <div class="brand-sub">ADMIN CONSOLE</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Overview</div>
+    <a class="nav-link active" onclick="showPage('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+      </svg>Dashboard
+    </a>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Management</div>
+    <a class="nav-link" onclick="showPage('trains',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 17V9a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8"/>
+        <circle cx="8.5" cy="17.5" r="1.5"/><circle cx="15.5" cy="17.5" r="1.5"/>
+        <path d="M4 15h16"/>
+      </svg>Trains
+    </a>
+    <a class="nav-link" onclick="showPage('bookings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="7" width="20" height="15" rx="2"/>
+        <path d="M16 3v4M8 3v4M2 11h20"/>
+      </svg>Bookings
+    </a>
+    <a class="nav-link" onclick="showPage('users',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>Users
+    </a>
+    <a class="nav-link" onclick="showPage('staff',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+      </svg>Staff
+    </a>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Operations</div>
+    <a class="nav-link" onclick="showPage('lostandfound',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        <path d="M11 8v6M8 11h6"/>
+      </svg>Lost &amp; Found
+      <span class="nav-badge" id="lf-nav-badge" style="display:none">0</span>
+    </a>
+    <a class="nav-link" onclick="showPage('analytics',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>Analytics
+    </a>
+  </div>
+
+  <div class="sidebar-footer">
+    <button class="logout-btn" onclick="doLogout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+      </svg>
+      Logout
+    </button>
+  </div>
+</nav>
+
+<!-- ── TOPBAR ──────────────────────────────────────────────── -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="page-title" id="page-title">Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <button class="topbar-btn" onclick="showPage('lostandfound',null)">Lost &amp; Found</button>
+      <div class="avatar" id="admin-avatar">A</div>
+    </div>
+  </div>
+
+  <!-- ── CONTENT ────────────────────────────────────────── -->
+  <div class="content">
+
+    <!-- ── DASHBOARD PAGE ─────────────────────────────── -->
+    <div id="page-dashboard" class="page active">
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon-wrap blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4FC3F7" stroke-width="2">
+              <path d="M4 17V9a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8"/>
+              <circle cx="8.5" cy="17.5" r="1.5" fill="#4FC3F7" stroke="none"/>
+              <circle cx="15.5" cy="17.5" r="1.5" fill="#4FC3F7" stroke="none"/>
+              <path d="M4 15h16"/>
+            </svg>
+          </div>
+          <div class="stat-num" id="stat-trains">—</div>
+          <div class="stat-label">Active Trains</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-icon-wrap amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#FFB74D" stroke-width="2">
+              <rect x="2" y="7" width="20" height="15" rx="2"/>
+              <path d="M16 3v4M8 3v4M2 11h20"/>
+            </svg>
+          </div>
+          <div class="stat-num" id="stat-bookings">—</div>
+          <div class="stat-label">Total Bookings</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon-wrap red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#FF5252" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+          </div>
+          <div class="stat-num" id="stat-open-lf">—</div>
+          <div class="stat-label">Open Lost &amp; Found</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon-wrap green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#69F0AE" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div class="stat-num" id="stat-users">—</div>
+          <div class="stat-label">Registered Users</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Recent Lost &amp; Found Reports</div>
+            <div class="card-subtitle">Latest 5 submissions</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="showPage('lostandfound',null)">View All →</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Reporter</th><th>Item</th><th>Train</th>
+              <th>Type</th><th>Date</th><th>Status</th><th>Action</th>
+            </tr></thead>
+            <tbody id="dash-lf-table">
+            <tr><td colspan="7" class="empty-state"><p>Loading…</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── LOST & FOUND PAGE ───────────────────────────── -->
+    <div id="page-lostandfound" class="page">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:gap;gap:12px">
+        <div class="tabs">
+          <button class="tab active" onclick="filterLF('ALL',this)">All</button>
+          <button class="tab" onclick="filterLF('OPEN',this)">Open</button>
+          <button class="tab" onclick="filterLF('INVESTIGATING',this)">Investigating</button>
+          <button class="tab" onclick="filterLF('MATCHED',this)">Matched</button>
+          <button class="tab" onclick="filterLF('RETURNED',this)">Returned</button>
+          <button class="tab" onclick="filterLF('CLOSED',this)">Closed</button>
+        </div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="lf-search" placeholder="Search name, item, train…" oninput="renderLF()">
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Reporter</th><th>Item</th><th>Type</th>
+              <th>Train / Coach</th><th>Reported On</th>
+              <th>Status</th><th>Assigned</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="lf-table">
+            <tr><td colspan="9" style="text-align:center;padding:48px;color:var(--muted)">
+              <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TRAINS PAGE ─────────────────────────────────── -->
+    <div id="page-trains" class="page">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+        <button class="btn btn-primary" onclick="openAddTrainModal()">+ Add Train</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Train No.</th><th>Name</th>
+              <th>From</th><th>To</th><th>Departure</th><th>Arrival</th>
+              <th>Base Fare</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="trains-table">
+            <tr><td colspan="9" style="text-align:center;padding:48px;color:var(--muted)">
+              <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BOOKINGS PAGE ───────────────────────────────── -->
+    <div id="page-bookings" class="page">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Booking ID</th><th>Passenger</th>
+              <th>Train</th><th>Journey Date</th><th>Seats</th>
+              <th>Fare</th><th>Status</th>
+            </tr></thead>
+            <tbody id="bookings-table">
+            <tr><td colspan="8" style="text-align:center;padding:48px;color:var(--muted)">
+              <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── USERS PAGE ──────────────────────────────────── -->
+    <div id="page-users" class="page">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Name</th><th>Email</th>
+              <th>Phone</th><th>Joined</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="users-table">
+            <tr><td colspan="6" style="text-align:center;padding:48px;color:var(--muted)">
+              <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STAFF PAGE ──────────────────────────────────── -->
+    <div id="page-staff" class="page">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+        <button class="btn btn-primary" onclick="openAddStaffModal()">+ Add Staff</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Name</th><th>Email</th>
+              <th>Phone</th><th>Joined</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="staff-table">
+            <tr><td colspan="6" style="text-align:center;padding:48px;color:var(--muted)">
+              <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ANALYTICS PAGE ─────────────────────────────── -->
+    <div id="page-analytics" class="page">
+      <div class="card"><div class="card-body">
+        <p style="color:var(--muted);text-align:center;padding:40px">Analytics loading…</p>
+      </div></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ── LF DETAIL MODAL ─────────────────────────────────────── -->
+<div class="modal-overlay" id="lf-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-header-title">Lost &amp; Found Report</div>
+      <button class="close-btn" onclick="closeModal('lf-modal')">×</button>
+    </div>
+    <div class="modal-body" id="lf-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('lf-modal')">Cancel</button>
+      <button class="btn btn-primary" id="lf-update-btn">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD TRAIN MODAL ─────────────────────────────────────── -->
+<div class="modal-overlay" id="train-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-header-title">Add New Train</div>
+      <button class="close-btn" onclick="closeModal('train-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid2">
+        <div class="form-group">
+          <label class="form-label">Train Number</label>
+          <input class="form-input" id="t-number" placeholder="e.g. 12345">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Train Name</label>
+          <input class="form-input" id="t-name" placeholder="e.g. Rajdhani Express">
+        </div>
+        <div class="form-group">
+          <label class="form-label">From Station</label>
+          <input class="form-input" id="t-from" placeholder="Origin">
+        </div>
+        <div class="form-group">
+          <label class="form-label">To Station</label>
+          <input class="form-input" id="t-to" placeholder="Destination">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Departure Time</label>
+          <input class="form-input" id="t-dep" type="time">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Arrival Time</label>
+          <input class="form-input" id="t-arr" type="time">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Base Fare (₹)</label>
+        <input class="form-input" id="t-fare" type="number" placeholder="e.g. 500">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('train-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddTrain()">Add Train</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD STAFF MODAL ─────────────────────────────────────── -->
+<div class="modal-overlay" id="staff-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-header-title">Add Staff Member</div>
+      <button class="close-btn" onclick="closeModal('staff-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid2">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" id="s-name" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input class="form-input" id="s-phone" placeholder="+91 XXXXXXXXXX">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="s-email" type="email" placeholder="staff@nexusrail.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="s-pass" type="password" placeholder="Minimum 8 characters">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('staff-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddStaff()">Add Staff</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ───────────────────────────────────────────────── -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+  // ── CONFIG ──────────────────────────────────────────────────
+  const BASE = 'http://localhost:5000/api';
+  let token  = localStorage.getItem('nexusrail_admin_token') || '';
+
+  const H = () => ({
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + token
+  });
+
+  // ── STATE ───────────────────────────────────────────────────
+  let lfData    = [];
+  let lfFilter  = 'ALL';
+  let trainData = [];
+
+  // ── TOAST ───────────────────────────────────────────────────
+  function toast(msg, type='success') {
+    const el = document.getElementById('toast');
+    el.className = 'toast ' + type;
+    document.getElementById('toast-msg').textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  // ── NAVIGATION ──────────────────────────────────────────────
+  const pageTitles = {
+    dashboard:'Dashboard', trains:'Trains', bookings:'Bookings',
+    users:'Users', staff:'Staff', lostandfound:'Lost & Found', analytics:'Analytics'
+  };
+
+  function showPage(name, linkEl) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const pg = document.getElementById('page-' + name);
+    if (pg) pg.classList.add('active');
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    if (linkEl) linkEl.classList.add('active');
+    document.getElementById('page-title').textContent = pageTitles[name] || name;
+
+    if (name === 'dashboard')    loadDashboard();
+    if (name === 'lostandfound') loadLF();
+    if (name === 'trains')       loadTrains();
+    if (name === 'bookings')     loadBookings();
+    if (name === 'users')        loadUsers();
+    if (name === 'staff')        loadStaff();
+  }
+
+  // ── MODAL ───────────────────────────────────────────────────
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+  }
+
+  // ── DASHBOARD ───────────────────────────────────────────────
+  async function loadDashboard() {
+    try {
+      const r = await fetch(`${BASE}/admin/stats`, { headers: H() });
+      const j = await r.json();
+      if (j.success) {
+        const d = j.data;
+        document.getElementById('stat-trains').textContent   = d.active_trains ?? '—';
+        document.getElementById('stat-bookings').textContent = d.total_bookings ?? '—';
+        document.getElementById('stat-open-lf').textContent  = d.open_cases ?? '—';
+        document.getElementById('stat-users').textContent    = d.total_users ?? '—';
+      }
+    } catch(e) { console.error('Stats error:', e); }
+
+    // Load recent LF for dashboard
+    try {
+      const r = await fetch(`${BASE}/admin/lost-found?limit=5`, { headers: H() });
+      const j = await r.json();
+      if (j.success) {
+        renderDashLF(j.data.slice(0, 5));
+        const open = j.data.filter(x => x.status === 'OPEN').length;
+        const badge = document.getElementById('lf-nav-badge');
+        if (open > 0) {
+          badge.textContent = open;
+          badge.style.display = '';
+        }
+      }
+    } catch(e) { console.error('Dash LF error:', e); }
+  }
+
+  function renderDashLF(data) {
+    const tb = document.getElementById('dash-lf-table');
+    if (!data || !data.length) {
+      tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--muted)">No reports yet</td></tr>';
+      return;
+    }
+    tb.innerHTML = data.map(c => `
+      <tr class="row-hover" onclick="openLFModal('${c._id}')">
+        <td><strong>${c.reporterName || '—'}</strong><br>
+          <small style="color:var(--muted)">${c.reporterPhone || ''}</small></td>
+        <td>${c.itemName}</td>
+        <td>${c.trainNumber || '—'}</td>
+        <td><span class="chip chip-${(c.type||'').toLowerCase()}">${c.type || '—'}</span></td>
+        <td>${fmtDate(c.createdAt)}</td>
+        <td><span class="chip chip-${(c.status||'').toLowerCase()}">${c.status}</span></td>
+        <td><button class="btn btn-ghost btn-sm" onclick="openLFModal('${c._id}');event.stopPropagation()">Manage</button></td>
+      </tr>`).join('');
+  }
+
+  // ── LOST & FOUND ─────────────────────────────────────────────
+  async function loadLF() {
+    document.getElementById('lf-table').innerHTML =
+      '<tr><td colspan="9" style="text-align:center;padding:48px"><span class="spinner"></span></td></tr>';
+    try {
+      const r = await fetch(`${BASE}/admin/lost-found?limit=200`, { headers: H() });
+      const j = await r.json();
+      if (j.success) {
+        lfData = j.data || [];
+        renderLF();
+        const open = lfData.filter(x => x.status === 'OPEN').length;
+        const badge = document.getElementById('lf-nav-badge');
+        badge.textContent = open;
+        badge.style.display = open > 0 ? '' : 'none';
+      } else {
+        showLFError(j.message || 'Failed to load');
+      }
+    } catch(e) {
+      showLFError('Network error: ' + e.message);
+    }
+  }
+
+  function showLFError(msg) {
+    document.getElementById('lf-table').innerHTML =
+      `<tr><td colspan="9" style="text-align:center;padding:48px;color:var(--danger)">${msg}</td></tr>`;
+  }
+
+  function filterLF(status, btn) {
+    lfFilter = status;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderLF();
+  }
+
+  function renderLF() {
+    const q = (document.getElementById('lf-search')?.value || '').toLowerCase();
+    let data = lfData;
+    if (lfFilter !== 'ALL') data = data.filter(x => x.status === lfFilter);
+    if (q) data = data.filter(x =>
+      (x.itemName||'').toLowerCase().includes(q) ||
+      (x.reporterName||'').toLowerCase().includes(q) ||
+      (x.trainNumber||'').toLowerCase().includes(q) ||
+      (x.reporterEmail||'').toLowerCase().includes(q)
+    );
+
+    const tb = document.getElementById('lf-table');
+    if (!data.length) {
+      tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:48px;color:var(--muted)">No reports found</td></tr>';
+      return;
+    }
+    tb.innerHTML = data.map((c, i) => `
+      <tr class="row-hover" onclick="openLFModal('${c._id}')">
+        <td style="color:var(--muted);font-family:var(--mono);font-size:11px">${i+1}</td>
+        <td>
+          <strong>${c.reporterName || '—'}</strong>
+          <div style="font-size:11px;color:var(--muted)">${c.reporterEmail || ''}</div>
+        </td>
+        <td>
+          <strong>${c.itemName}</strong>
+          <div style="font-size:11px;color:var(--muted)">${c.category || ''}</div>
+        </td>
+        <td><span class="chip chip-${(c.type||'').toLowerCase()}">${c.type||'—'}</span></td>
+        <td>
+          ${c.trainNumber || '—'}
+          <div style="font-size:11px;color:var(--muted)">${c.coachNumber ? 'Coach '+c.coachNumber : ''}</div>
+        </td>
+        <td style="font-family:var(--mono);font-size:12px">${fmtDate(c.createdAt)}</td>
+        <td><span class="chip chip-${(c.status||'').toLowerCase()}">${c.status}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${c.assignedStaffId || 'Unassigned'}</td>
+        <td>
+          <button class="btn btn-primary btn-sm"
+            onclick="openLFModal('${c._id}');event.stopPropagation()">Manage</button>
+          <button class="btn btn-danger btn-sm" style="margin-left:4px"
+            onclick="deleteLFItem('${c._id}');event.stopPropagation()">Del</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function openLFModal(id) {
+    const c = lfData.find(x => x._id === id);
+    if (!c) return;
+
+    const photos = (c.photoUrls||[]).map(u =>
+      `<img src="${u}" class="photo-thumb" onclick="window.open('${u}')" onerror="this.style.display='none'">`
+    ).join('') || '<span style="color:var(--muted);font-size:12px">No photos uploaded</span>';
+
+    const notes = (c.staffNotes||[]).map(n => `
+      <div class="staff-note">
+        <strong style="color:var(--primary)">${n.staffId || 'Admin'}</strong>
+        <span style="color:var(--muted);margin-left:8px">${fmtDate(n.timestamp)}</span>
+        <div style="margin-top:6px">${n.note}</div>
+      </div>`).join('') ||
+      '<span style="color:var(--muted);font-size:12px">No notes yet</span>';
+
+    document.getElementById('lf-modal-body').innerHTML = `
+      <div class="info-grid2">
+        <div class="info-block">
+          <div class="label">Reporter</div>
+          <div class="value">${c.reporterName || '—'}</div>
+          <div class="sub">${c.reporterEmail || ''} ${c.reporterPhone ? '· '+c.reporterPhone : ''}</div>
+        </div>
+        <div class="info-block">
+          <div class="label">Item Details</div>
+          <div class="value">${c.itemName}</div>
+          <div class="sub">${c.category || 'No category'}</div>
+        </div>
+        <div class="info-block">
+          <div class="label">Train Info</div>
+          <div class="value">${c.trainNumber || '—'}</div>
+          <div class="sub">Coach: ${c.coachNumber || '—'} · Seat: ${c.seatNumber || '—'}</div>
+        </div>
+        <div class="info-block">
+          <div class="label">Station / Date of Incident</div>
+          <div class="value">${c.stationName || '—'}</div>
+          <div class="sub">${c.dateOfIncident ? fmtDate(c.dateOfIncident) : '—'}</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px">Description</div>
+        <div style="background:rgba(255,255,255,.04);border-radius:10px;padding:14px;font-size:13px;line-height:1.7;color:var(--text)">
+          ${c.description || 'No description provided.'}
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px">Photos</div>
+        <div class="photo-grid">${photos}</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="form-grid2" style="margin-bottom:16px">
+        <div class="form-group">
+          <label class="form-label">Update Status</label>
+          <select id="lf-status" class="form-select">
+            <option value="OPEN" ${c.status==='OPEN'?'selected':''}>Open</option>
+            <option value="INVESTIGATING" ${c.status==='INVESTIGATING'?'selected':''}>Investigating</option>
+            <option value="MATCHED" ${c.status==='MATCHED'?'selected':''}>Matched</option>
+            <option value="RETURNED" ${c.status==='RETURNED'?'selected':''}>Returned / Resolved</option>
+            <option value="CLOSED" ${c.status==='CLOSED'?'selected':''}>Closed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assign Staff ID</label>
+          <input class="form-input" id="lf-assign" value="${c.assignedStaffId || ''}" placeholder="Staff ID or email">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Add Note</label>
+        <textarea id="lf-note" class="form-textarea" placeholder="Add a staff note…"></textarea>
+      </div>
+
+      <div class="divider"></div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Note History</div>
+      <div class="staff-notes-list">${notes}</div>`;
+
+    document.getElementById('lf-update-btn').onclick = () => updateLFItem(id);
+    document.getElementById('lf-modal').classList.add('show');
+  }
+
+  async function updateLFItem(id) {
+    const status       = document.getElementById('lf-status').value;
+    const adminNote    = document.getElementById('lf-note').value.trim();
+    const assignedStaffId = document.getElementById('lf-assign').value.trim();
+
+    try {
+      const r = await fetch(`${BASE}/admin/lost-found/${id}`, {
+        method: 'PUT', headers: H(),
+        body: JSON.stringify({ status, adminNote, assignedStaffId })
+      });
+      const j = await r.json();
+      if (j.success) {
+        closeModal('lf-modal');
+        toast('Report updated successfully');
+        loadLF();
+      } else {
+        toast(j.message || 'Update failed', 'error');
+      }
+    } catch(e) { toast('Network error', 'error'); }
+  }
+
+  async function deleteLFItem(id) {
+    if (!confirm('Delete this report permanently?')) return;
+    try {
+      const r = await fetch(`${BASE}/admin/lost-found/${id}`, {
+        method: 'DELETE', headers: H()
+      });
+      const j = await r.json();
+      if (j.success) {
+        toast('Report deleted');
+        loadLF();
+      } else {
+        toast(j.message || 'Delete failed', 'error');
+      }
+    } catch(e) { toast('Network error', 'error'); }
+  }
+
+  // ── TRAINS ───────────────────────────────────────────────────
+  async function loadTrains() {
+    try {
+      const r = await fetch(`${BASE}/admin/trains/all`, { headers: H() });
+      const j = await r.json();
+      if (j.success) {
+        trainData = j.data;
+        renderTrains(j.data);
+      } else {
+        document.getElementById('trains-table').innerHTML =
+          `<tr><td colspan="9" style="text-align:center;padding:48px;color:var(--danger)">${j.message}</td></tr>`;
+      }
+    } catch(e) {
+      document.getElementById('trains-table').innerHTML =
+        `<tr><td colspan="9" style="text-align:center;padding:48px;color:var(--danger)">Network error</td></tr>`;
+    }
+  }
+
+  function renderTrains(data) {
+    const tb = document.getElementById('trains-table');
+    if (!data.length) {
+      tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:48px;color:var(--muted)">No trains yet</td></tr>';
+      return;
+    }
+    tb.innerHTML = data.map((t, i) => `
+      <tr>
+        <td style="color:var(--muted);font-size:12px">${i+1}</td>
+        <td style="font-family:var(--mono);font-weight:700;color:var(--primary)">${t.trainNumber}</td>
+        <td><strong>${t.name}</strong></td>
+        <td>${t.fromStation}</td>
+        <td>${t.toStation}</td>
+        <td style="font-family:var(--mono)">${t.departure||'—'}</td>
+        <td style="font-family:var(--mono)">${t.arrival||'—'}</td>
+        <td>₹${t.baseFare||0}</td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="deleteTrain('${t.id}')">Delete</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function openAddTrainModal() {
+    ['t-number','t-name','t-from','t-to','t-dep','t-arr','t-fare']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('train-modal').classList.add('show');
+  }
+
+  async function submitAddTrain() {
+    const body = {
+      number:    document.getElementById('t-number').value.trim(),
+      name:      document.getElementById('t-name').value.trim(),
+      from:      document.getElementById('t-from').value.trim(),
+      to:        document.getElementById('t-to').value.trim(),
+      departure: document.getElementById('t-dep').value,
+      arrival:   document.getElementById('t-arr').value,
+      baseFare:  parseFloat(document.getElementById('t-fare').value) || 0
+    };
+    if (!body.number || !body.name || !body.from || !body.to) {
+      toast('Please fill all required fields', 'error'); return;
+    }
+    try {
+      const r = await fetch(`${BASE}/admin/trains/add`, {
+        method: 'POST', headers: H(), body: JSON.stringify(body)
+      });
+      const j = await r.json();
+      if (j.success) {
+        closeModal('train-modal');
+        toast('Train added successfully');
+        loadTrains();
+      } else {
+        toast(j.message || 'Failed to add train', 'error');
+      }
+    } catch(e) { toast('Network error', 'error'); }
+  }
+
+  async function deleteTrain(id) {
+    if (!confirm('Delete this train?')) return;
+    try {
+      const r = await fetch(`${BASE}/admin/trains/${id}`, {
+        method: 'DELETE', headers: H()
+      });
+      const j = await r.json();
+      if (j.success) { toast('Train deleted'); loadTrains(); }
+      else toast(j.message || 'Failed', 'error');
+    } catch(e) { toast('Network error', 'error'); }
+  }
+
+  // ── BOOKINGS ─────────────────────────────────────────────────
+  async function loadBookings() {
+    try {
+      const r = await fetch(`${BASE}/admin/bookings`, { headers: H() });
+      const j = await r.json();
+      const tb = document.getElementById('bookings-table');
+      if (j.success && j.data.length) {
+        tb.innerHTML = j.data.map((b, i) => `
+          <tr>
+            <td style="color:var(--muted);font-size:12px">${i+1}</td>
+            <td style="font-family:var(--mono);font-size:12px">#${b.id || b._id}</td>
+            <td>${b.passenger_name || b.userId || '—'}</td>
+            <td>${b.train_number || b.trainId || '—'}</td>
+            <td style="font-family:var(--mono);font-size:12px">${fmtDate(b.journey_date || b.createdAt)}</td>
+            <td>${b.seats || b.seat_count || 1}</td>
+            <td>₹${b.total_fare || b.fare || '—'}</td>
+            <td><span class="chip chip-${(b.status||'confirmed').toLowerCase()}">${b.status||'Confirmed'}</span></td>
+          </tr>`).join('');
+      } else {
+        tb.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:48px;color:var(--muted)">${j.message||'No bookings found'}</td></tr>`;
+      }
+    } catch(e) {
+      document.getElementById('bookings-table').innerHTML =
+        `<tr><td colspan="8" style="text-align:center;padding:48px;color:var(--danger)">Network error</td></tr>`;
+    }
+  }
+
+  // ── USERS ────────────────────────────────────────────────────
+  async function loadUsers() {
+    try {
+      const r = await fetch(`${BASE}/admin/users`, { headers: H() });
+      const j = await r.json();
+      const tb = document.getElementById('users-table');
+      if (j.success && j.data.length) {
+        tb.innerHTML = j.data.map((u, i) => `
+          <tr>
+            <td style="color:var(--muted);font-size:12px">${i+1}</td>
+            <td><strong>${u.name}</strong></td>
+            <td style="color:var(--muted)">${u.email}</td>
+            <td>${u.phone || '—'}</td>
+            <td style="font-family:var(--mono);font-size:12px">${fmtDate(u.createdAt)}</td>
+            <td>
+              <button class="btn btn-danger btn-sm" onclick="deleteUser('${u._id}')">Remove</button>
+            </td>
+          </tr>`).join('');
+      } else {
+        tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:48px;color:var(--muted)">${j.message||'No users found'}</td></tr>`;
+      }
+    } catch(e) {
+      document.getElementById('users-table').innerHTML =
+        `<tr><td colspan="6" style="text-align:center;padding:48px;color:var(--danger)">Network error: ${e.message}</td></tr>`;
+    }
+  }
+
+  async function deleteUser(id) {
+    if (!confirm('Remove this user?')) return;
+    try {
+      const r = await fetch(`${BASE}/admin/users/${id}`, { method:'DELETE', headers:H() });
+      const j = await r.json();
+      if (j.success) { toast('User removed'); loadUsers(); }
+      else toast(j.message || 'Failed', 'error');
+    } catch(e) { toast('Network error', 'error'); }
+  }
+
+  // ── STAFF ────────────────────────────────────────────────────
+  async function loadStaff() {
+    try {
+      const r = await fetch(`${BASE}/admin/staff`, { headers: H() });
+      const j = await r.json();
+      const tb = document.getElementById('staff-table');
+      if (j.success && j.data.length) {
+        tb.innerHTML = j.data.map((s, i) => `
+          <tr>
+            <td style="color:var(--muted);font-size:12px">${i+1}</td>
+            <td><strong>${s.name}</strong></td>
+            <td style="color:var(--muted)">${s.email}</td>
+            <td>${s.phone || '—'}</td>
+            <td style="font-family:var(--mono);font-size:12px">${fmtDate(s.createdAt)}</td>
+            <td>
+              <button class="btn btn-danger btn-sm" onclick="deleteStaff('${s._id}')">Remove</button>
+            </td>
+          </tr>`).join('');
+      } else {
+        tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:48px;color:var(--muted)">${j.message||'No staff yet'}</td></tr>`;
+      }
+    } catch(e) {
+      document.getElementById('staff-table').innerHTML =
+        `<tr><td colspan="6" style="text-align:center;padding:48px;color:var(--danger)">Network error: ${e.message}</td></tr>`;
+    }
+  }
+
+  function openAddStaffModal() {
+    ['s-name','s-email','s-phone','s-pass'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('staff-modal').classList.add('show');
+  }
+
+  async function submitAddStaff() {
+    const body = {
+      name:     document.getElementById('s-name').value.trim(),
+      email:    document.getElementById('s-email').value.trim(),
+      phone:    document.getElementById('s-phone').value.trim(),
+      password: document.getElementById('s-pass').value
+    };
+    if (!body.name || !body.email || !body.password) {
+      toast('Name, email and password are required', 'error'); return;
+    }
+    try {
+      const r = await fetch(`${BASE}/admin/staff/add`, {
+        method:'POST', headers:H(), body: JSON.stringify(body)
+      });
+      const j = await r.json();
+      if (j.success) {
+        closeModal('staff-modal');
+        toast('Staff member added');
+        loadStaff();
+      } else {
+        toast(j.message || 'Failed to add staff', 'error');
+      }
+    } catch(e) { toast('Network error', 'error'); }
+  }
+
+  async function deleteStaff(id) {
+    if (!confirm('Remove this staff member?')) return;
+    try {
+      const r = await fetch(`${BASE}/admin/staff/${id}`, { method:'DELETE', headers:H() });
+      const j = await r.json();
+      if (j.success) { toast('Staff removed'); loadStaff(); }
+      else toast(j.message || 'Failed', 'error');
+    } catch(e) { toast('Network error', 'error'); }
+  }
+
+  // ── HELPERS ──────────────────────────────────────────────────
+  function fmtDate(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('en-IN', {
+      day:'2-digit', month:'short', year:'numeric'
+    });
+  }
+
+  function doLogout() {
+    if (!confirm('Logout from admin panel?')) return;
+    localStorage.removeItem('nexusrail_admin_token');
+    window.location.href = '/login';
+  }
+
+  // ── INIT ─────────────────────────────────────────────────────
+  loadDashboard();
+</script>
+</body>
+</html>

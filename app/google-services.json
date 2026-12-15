@@ -1,0 +1,63 @@
+{
+  "project_info": {
+    "project_number": "154506600941",
+    "project_id": "nexusrail-core",
+    "storage_bucket": "nexusrail-core.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:154506600941:android:0a75ac52e6f0556ad707e4",
+        "android_client_info": {
+          "package_name": "com.nexusrail.core"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "154506600941-7akicdmku9cj1f9q24gmbk0gtpg6vj7e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nexusrail.core",
+            "certificate_hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+          }
+        },
+        {
+          "client_id": "154506600941-gl97cbthb6b0go73vq7lle83nj8p3d80.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nexusrail.core",
+            "certificate_hash": "d52208a03b2536cdf2ebf6362d93c965217faa77"
+          }
+        },
+        {
+          "client_id": "154506600941-debuglocal.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nexusrail.core",
+            "certificate_hash": "66508e9ac278a65e31446613846f664da52340a1"
+          }
+        },
+        {
+          "client_id": "154506600941-l5v1a2kpm6ikec81j60skapnnbtfk85k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAb2bNBEPuLU5M6S3EkqCsnTeWO8Uj2kA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "154506600941-l5v1a2kpm6ikec81j60skapnnbtfk85k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

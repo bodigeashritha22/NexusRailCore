@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Professional Navy/Royal Blue Palette -->
+    <color name="primary_blue">#1976D2</color>
+    <color name="primary_dark">#0D47A1</color>
+    <color name="navy_blue">#1A237E</color>
+    <color name="professional_blue">#1E3A5F</color>
+    <color name="dark_bg">#0A1628</color>
+
+    <color name="card_bg">#1AFFFFFF</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#9E9E9E</color>
+    <color name="text_dark">#212121</color>
+    <color name="light_blue">#90CAF9</color>
+    <color name="icon_tint">#9E9E9E</color>
+    <color name="border_color">#E0E0E0</color>
+    <color name="divider_color">#F0F0F0</color>
+    <color name="success_green">#2E7D32</color>
+    <color name="accent_orange">#F57C00</color>
+    <color name="gender_selected_bg">#1A1565C0</color>
+
+    <!-- Password strength -->
+    <color name="strength_weak">#E53935</color>
+    <color name="strength_fair">#FF6F00</color>
+    <color name="strength_good">#1D9E75</color>
+    <color name="strength_strong">#1565C0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+
+    <!-- Status Colors -->
+    <color name="status_matched_bg">#E8F5E9</color>
+    <color name="status_matched_text">#2E7D32</color>
+    <color name="status_returned_bg">#E3F2FD</color>
+    <color name="status_returned_text">#1565C0</color>
+    <color name="status_investigating_bg">#FFF3E0</color>
+    <color name="status_investigating_text">#EF6C00</color>
+    <color name="status_open_bg">#FAFAFA</color>
+    <color name="status_open_text">#616161</color>
+    <color name="text_gray">#9E9E9E</color>
+    <color name="divider">#EEEEEE</color>
+    <color name="error_red">#D32F2F</color>
+</resources>

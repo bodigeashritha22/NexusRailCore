@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusRail Core — Staff Portal</title>
+<style>
+  :root {
+    --primary: #1565C0;
+    --primary-d: #003c8f;
+    --accent: #0F6E56;
+    --bg: #F5F7FA;
+    --sidebar: #0D1B2A;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --success: #2e7d32;
+    --warning: #e65100;
+    --danger: #c62828;
+    --radius: 12px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.07);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,sans-serif;
+         background:var(--bg); color:var(--text);
+         display:flex; min-height:100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width:240px; background:var(--sidebar); color:#e0e0e0;
+    display:flex; flex-direction:column;
+    position:fixed; height:100vh; z-index:100;
+  }
+  .sidebar-logo {
+    padding:24px 20px 18px;
+    display:flex; align-items:center; gap:10px;
+    border-bottom:1px solid rgba(255,255,255,0.07);
+  }
+  .sidebar-logo .logo-box {
+    width:36px; height:36px; border-radius:10px;
+    background:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .sidebar-logo .logo-box svg { width:20px; height:20px; }
+  .sidebar-logo .logo-text { font-size:14px; font-weight:700; color:#fff; }
+  .sidebar-logo .logo-sub  { font-size:10px; color:rgba(255,255,255,0.4); }
+
+  .nav-section {
+    padding:14px 16px 6px;
+    font-size:10px; font-weight:600; text-transform:uppercase;
+    letter-spacing:1px; color:rgba(255,255,255,0.25);
+  }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 16px; border-radius:8px; margin:2px 8px;
+    cursor:pointer; transition:all 0.2s;
+    color:rgba(255,255,255,0.6); font-size:13px;
+  }
+  .nav-item:hover  { background:rgba(255,255,255,0.07); color:#fff; }
+  .nav-item.active { background:var(--accent); color:#fff; }
+  .nav-item svg    { width:16px; height:16px; flex-shrink:0; }
+  .nav-badge {
+    margin-left:auto; background:var(--danger); color:#fff;
+    font-size:10px; padding:1px 6px; border-radius:10px;
+  }
+
+  /* Main */
+  .main { margin-left:240px; flex:1; display:flex; flex-direction:column; }
+  .topbar {
+    background:var(--card); padding:0 28px; height:60px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid #eee; position:sticky; top:0; z-index:50;
+    box-shadow:var(--shadow);
+  }
+  .topbar-title { font-size:18px; font-weight:600; }
+  .topbar-right { display:flex; align-items:center; gap:12px; }
+  .staff-badge {
+    background:#e8f5e9; color:#2e7d32;
+    font-size:11px; padding:3px 10px; border-radius:20px;
+    font-weight:500;
+  }
+  .avatar {
+    width:34px; height:34px; border-radius:50%;
+    background:var(--accent); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:600; font-size:13px; cursor:pointer;
+  }
+
+  /* Content */
+  .content { padding:28px; flex:1; }
+
+  /* Stats */
+  .stats-row {
+    display:grid; grid-template-columns:repeat(3,1fr);
+    gap:16px; margin-bottom:24px;
+  }
+  .stat-card {
+    background:var(--card); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow);
+    display:flex; align-items:center; gap:14px;
+    border-left:4px solid transparent; transition:all 0.2s;
+  }
+  .stat-card:hover { transform:translateY(-2px);
+    box-shadow:0 8px 24px rgba(0,0,0,0.1); }
+  .stat-card.orange { border-color:var(--warning); }
+  .stat-card.green  { border-color:var(--success); }
+  .stat-card.blue   { border-color:var(--primary); }
+  .stat-icon {
+    width:44px; height:44px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .stat-icon.orange { background:#fff3e0; }
+  .stat-icon.green  { background:#e8f5e9; }
+  .stat-icon.blue   { background:#e3f2fd; }
+  .stat-icon svg    { width:22px; height:22px; }
+  .stat-num   { font-size:26px; font-weight:700; line-height:1; }
+  .stat-label { font-size:12px; color:var(--muted); margin-top:3px; }
+
+  /* Complaints Table Card */
+  .card {
+    background:var(--card); border-radius:var(--radius);
+    box-shadow:var(--shadow); overflow:hidden; margin-bottom:20px;
+  }
+  .card-header {
+    padding:18px 22px; border-bottom:1px solid #f0f0f0;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .card-title { font-size:15px; font-weight:600; }
+
+  /* Filters */
+  .filters {
+    padding:14px 22px; border-bottom:1px solid #f5f5f5;
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .filter-tabs { display:flex; gap:4px; }
+  .ftab {
+    padding:6px 14px; border-radius:20px;
+    font-size:12px; font-weight:500; cursor:pointer;
+    border:1.5px solid #e5e7eb; background:transparent;
+    color:var(--muted); transition:all 0.2s;
+  }
+  .ftab.active {
+    background:var(--primary); color:#fff; border-color:var(--primary);
+  }
+  .search-input {
+    margin-left:auto; padding:7px 14px;
+    border:1.5px solid #e5e7eb; border-radius:8px;
+    font-size:13px; outline:none; width:220px;
+    transition:border-color 0.2s;
+  }
+  .search-input:focus { border-color:var(--primary); }
+
+  /* Table */
+  table { width:100%; border-collapse:collapse; }
+  th {
+    background:#f8f9fb; padding:11px 16px;
+    text-align:left; font-size:11px; font-weight:600;
+    text-transform:uppercase; color:var(--muted);
+    border-bottom:2px solid #eee;
+  }
+  td { padding:13px 16px; border-bottom:1px solid #f5f5f5; font-size:13px; }
+  tr:hover td { background:#fafbff; }
+  tr:last-child td { border-bottom:none; }
+
+  /* Status chips */
+  .chip {
+    display:inline-block; padding:3px 10px; border-radius:20px;
+    font-size:11px; font-weight:500;
+  }
+  .chip-open          { background:#fff3e0; color:#e65100; }
+  .chip-investigating { background:#e3f2fd; color:#1565C0; }
+  .chip-matched       { background:#f3e5f5; color:#6a1b9a; }
+  .chip-returned      { background:#e8f5e9; color:#2e7d32; }
+
+  /* Priority */
+  .priority-high   { color:var(--danger);  font-weight:600; font-size:12px; }
+  .priority-medium { color:var(--warning); font-weight:500; font-size:12px; }
+  .priority-low    { color:var(--success); font-weight:500; font-size:12px; }
+
+  /* Action buttons */
+  .btn {
+    padding:6px 14px; border-radius:7px;
+    font-size:12px; font-weight:500; cursor:pointer;
+    border:none; transition:all 0.2s;
+  }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { background:var(--primary-d); }
+  .btn-success { background:var(--success); color:#fff; }
+  .btn-outline {
+    background:transparent; color:var(--primary);
+    border:1.5px solid var(--primary);
+  }
+  .btn-outline:hover { background:var(--primary); color:#fff; }
+
+  /* Detail panel (slide-in from right) */
+  .detail-panel {
+    position:fixed; right:0; top:0; bottom:0; width:420px;
+    background:var(--card); box-shadow:-4px 0 24px rgba(0,0,0,0.12);
+    z-index:200; overflow-y:auto; padding:24px;
+    transform:translateX(100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  .detail-panel.open { transform:translateX(0); }
+  .panel-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:20px;
+  }
+  .panel-header h3 { font-size:17px; font-weight:600; }
+  .close-btn {
+    width:32px; height:32px; border-radius:50%;
+    background:#f3f4f6; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; color:var(--muted);
+  }
+  .close-btn:hover { background:#e5e7eb; }
+  .info-row { display:flex; justify-content:space-between;
+    padding:10px 0; border-bottom:1px solid #f5f5f5; font-size:13px; }
+  .info-label { color:var(--muted); font-weight:500; }
+  .info-value { color:var(--text); font-weight:600; text-align:right; max-width:55%; }
+  .panel-section-title {
+    font-size:12px; font-weight:600; text-transform:uppercase;
+    letter-spacing:0.5px; color:var(--muted); margin:18px 0 10px;
+  }
+  .item-photo {
+    width:100%; height:160px; object-fit:cover;
+    border-radius:10px; border:1px solid #eee;
+  }
+  .status-select {
+    width:100%; padding:10px; border:1.5px solid #e5e7eb;
+    border-radius:8px; font-size:13px; outline:none; margin-bottom:10px;
+  }
+  .status-select:focus { border-color:var(--primary); }
+  textarea.note-input {
+    width:100%; padding:10px; border:1.5px solid #e5e7eb;
+    border-radius:8px; font-size:13px; resize:vertical;
+    min-height:80px; outline:none; font-family:inherit; margin-bottom:10px;
+  }
+  .note-input:focus { border-color:var(--primary); }
+  .contact-row { display:flex; gap:8px; margin-bottom:12px; }
+  .contact-btn {
+    flex:1; padding:8px; border-radius:8px;
+    border:1.5px solid var(--primary); color:var(--primary);
+    background:transparent; cursor:pointer; font-size:12px;
+    font-weight:500; transition:all 0.2s;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .contact-btn:hover { background:var(--primary); color:#fff; }
+  .note-item {
+    background:#f8f9fb; border-radius:8px; padding:10px 12px;
+    margin-bottom:8px; font-size:12px; line-height:1.5;
+  }
+  .note-meta { color:var(--muted); font-size:11px; margin-bottom:3px; }
+
+  /* Toast */
+  .toast {
+    position:fixed; bottom:24px; right:24px; z-index:9999;
+    background:#1a1a2e; color:#fff; padding:12px 20px;
+    border-radius:10px; font-size:13px; font-weight:500;
+    transform:translateY(80px); opacity:0;
+    transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    display:flex; align-items:center; gap:8px;
+  }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .toast.success { border-left:4px solid var(--success); }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .anim { animation:fadeInUp 0.35s ease both; }
+  .anim-d1 { animation-delay:0.05s; }
+  .anim-d2 { animation-delay:0.10s; }
+  .anim-d3 { animation-delay:0.15s; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+        <path d="M4 17V9a4 4 0 014-4h8a4 4 0 014 4v8"/>
+        <circle cx="8.5" cy="17.5" r="1.5" fill="#fff"/>
+        <circle cx="15.5" cy="17.5" r="1.5" fill="#fff"/>
+        <path d="M4 13h16" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">NexusRail</div>
+      <div class="logo-sub">Staff Portal</div>
+    </div>
+  </div>
+
+  <div class="nav-section">Complaints</div>
+  <div class="nav-item active" onclick="showSection('all')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+      <rect x="9" y="3" width="6" height="4" rx="1"/>
+    </svg>
+    All Complaints
+    <span class="nav-badge" id="sidebarBadge">0</span>
+  </div>
+  <div class="nav-item" onclick="showSection('open')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M12 8v4M12 16h.01"/>
+    </svg>
+    Open
+  </div>
+  <div class="nav-item" onclick="showSection('investigating')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/>
+      <path d="m21 21-4.35-4.35"/>
+    </svg>
+    Investigating
+  </div>
+  <div class="nav-item" onclick="showSection('matched')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    Matched
+  </div>
+
+  <div class="nav-section">Account</div>
+  <div class="nav-item" onclick="logout()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+      <polyline points="16 17 21 12 16 7"/>
+      <line x1="21" y1="12" x2="9" y2="12"/>
+    </svg>
+    Logout
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="pageTitle">All Complaints</span>
+    <div class="topbar-right">
+      <span class="staff-badge">Staff Account</span>
+      <div class="avatar" id="staffAvatar" title="Logged in staff">S</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card orange anim">
+        <div class="stat-icon orange">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e65100" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 8v4M12 16h.01"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-num" id="statOpen">—</div>
+          <div class="stat-label">Open complaints</div>
+        </div>
+      </div>
+      <div class="stat-card blue anim anim-d1">
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1565C0" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.35-4.35"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-num" id="statInvestigating">—</div>
+          <div class="stat-label">Investigating</div>
+        </div>
+      </div>
+      <div class="stat-card green anim anim-d2">
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2e7d32" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-num" id="statResolved">—</div>
+          <div class="stat-label">Resolved today</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Complaints Table -->
+    <div class="card anim anim-d3">
+      <div class="card-header">
+        <span class="card-title">Lost &amp; Found Complaints</span>
+        <button class="btn btn-primary" onclick="loadComplaints()">Refresh</button>
+      </div>
+      <div class="filters">
+        <div class="filter-tabs">
+          <button class="ftab active" onclick="filterBy('ALL',this)">All</button>
+          <button class="ftab" onclick="filterBy('OPEN',this)">Open</button>
+          <button class="ftab" onclick="filterBy('INVESTIGATING',this)">Investigating</button>
+          <button class="ftab" onclick="filterBy('MATCHED',this)">Matched</button>
+          <button class="ftab" onclick="filterBy('RETURNED',this)">Returned</button>
+        </div>
+        <input class="search-input" type="text" placeholder="Search item, train, name..."
+               oninput="renderTable()" id="searchBox">
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item</th>
+              <th>Reporter</th>
+              <th>Train / Coach</th>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="complaintsTable">
+            <tr>
+              <td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">
+                Loading complaints...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Panel -->
+<div class="detail-panel" id="detailPanel">
+  <div class="panel-header">
+    <h3>Complaint Details</h3>
+    <button class="close-btn" onclick="closePanel()">×</button>
+  </div>
+  <div id="panelContent"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <polyline points="20 6 9 17 4 12"/>
+  </svg>
+  <span id="toastMsg">Done</span>
+</div>
+
+<script>
+const BASE = 'http://localhost:5000/api';
+const token = localStorage.getItem('nexusrail_token');
+const role  = localStorage.getItem('nexusrail_role');
+const name  = localStorage.getItem('nexusrail_name') || 'Staff';
+
+// Auth guard
+if (!token || (role !== 'staff' && role !== 'admin')) {
+  window.location.href = 'login.html';
+}
+
+// Set avatar initials
+document.getElementById('staffAvatar').textContent =
+  name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase();
+
+let allComplaints = [];
+let currentFilter = 'ALL';
+
+const headers = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': 'Bearer ' + token
+});
+
+// Load on init
+loadComplaints();
+
+async function loadComplaints() {
+  try {
+    const r = await fetch(`${BASE}/lostandfound/staff/assigned`, { headers: headers() });
+    const j = await r.json();
+
+    if (j.success) {
+      allComplaints = j.data;
+      updateStats();
+      renderTable();
+      document.getElementById('sidebarBadge').textContent =
+        allComplaints.filter(c => c.status === 'OPEN').length;
+    }
+  } catch(e) {
+    console.error('Load failed:', e);
+    document.getElementById('complaintsTable').innerHTML =
+      '<tr><td colspan="8" style="text-align:center;padding:32px;color:#ef4444">Failed to load. Check backend connection.</td></tr>';
+  }
+}
+
+function updateStats() {
+  document.getElementById('statOpen').textContent =
+    allComplaints.filter(c => c.status === 'OPEN').length;
+  document.getElementById('statInvestigating').textContent =
+    allComplaints.filter(c => c.status === 'INVESTIGATING').length;
+
+  const today = new Date().toISOString().substring(0, 10);
+  document.getElementById('statResolved').textContent =
+    allComplaints.filter(c =>
+      (c.status === 'RETURNED' || c.status === 'CLOSED') &&
+      c.updatedAt && c.updatedAt.substring(0, 10) === today
+    ).length;
+}
+
+function filterBy(status, btn) {
+  currentFilter = status;
+  document.querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function renderTable() {
+  const search = (document.getElementById('searchBox').value || '').toLowerCase();
+  let data = [...allComplaints];
+
+  if (currentFilter !== 'ALL')
+    data = data.filter(c => c.status === currentFilter);
+
+  if (search) {
+    data = data.filter(c =>
+      (c.itemName       || '').toLowerCase().includes(search) ||
+      (c.reporterName   || '').toLowerCase().includes(search) ||
+      (c.trainNumber    || '').toLowerCase().includes(search) ||
+      (c.description    || '').toLowerCase().includes(search)
+    );
+  }
+
+  const tbody = document.getElementById('complaintsTable');
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="8"
+      style="text-align:center;padding:40px;color:var(--muted)">
+      No complaints found</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map((c, i) => `
+    <tr style="cursor:pointer;animation:fadeInUp 0.3s ease ${i*30}ms both"
+        onclick="openPanel('${c._id}')">
+      <td style="color:var(--muted);font-size:11px">${i+1}</td>
+      <td>
+        <div style="font-weight:600;font-size:13px">${c.itemName}</div>
+        <div style="font-size:11px;color:var(--muted)">${c.category || ''}</div>
+      </td>
+      <td>
+        <div style="font-weight:500">${c.reporterName || '—'}</div>
+        <div style="font-size:11px;color:var(--muted)">${c.reporterPhone || ''}</div>
+      </td>
+      <td>
+        <div>${c.trainNumber || '—'}</div>
+        <div style="font-size:11px;color:var(--muted)">Coach: ${c.coachNumber || 'N/A'}</div>
+      </td>
+      <td>
+        <span style="background:${c.type==='LOST'?'#ffebee':'#e8f5e9'};
+          color:${c.type==='LOST'?'#c62828':'#2e7d32'};
+          padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500">
+          ${c.type}
+        </span>
+      </td>
+      <td style="font-size:12px;color:var(--muted)">
+        ${c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-IN') : '—'}
+      </td>
+      <td><span class="chip chip-${(c.status||'').toLowerCase()}">${c.status}</span></td>
+      <td>
+        <button class="btn btn-outline"
+          onclick="openPanel('${c._id}');event.stopPropagation()">
+          Manage
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openPanel(id) {
+  const c = allComplaints.find(x => x._id === id);
+  if (!c) return;
+
+  const photos = (c.photoUrls || []).slice(0, 3).map(u =>
+    `<img src="${u}" class="item-photo" style="margin-bottom:8px"
+          onerror="this.style.display='none'">`
+  ).join('') || '<p style="color:var(--muted);font-size:13px">No photos uploaded</p>';
+
+  const notes = (c.staffNotes || []).map(n => `
+    <div class="note-item">
+      <div class="note-meta">${n.staffId || 'Staff'} · ${
+        n.timestamp ? new Date(n.timestamp).toLocaleString('en-IN') : ''}</div>
+      ${n.note || '(no note)'}
+    </div>`).join('') || '<p style="color:var(--muted);font-size:12px">No notes yet</p>';
+
+  document.getElementById('panelContent').innerHTML = `
+    <div class="info-row">
+      <span class="info-label">Item</span>
+      <span class="info-value">${c.itemName}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Category</span>
+      <span class="info-value">${c.category || '—'}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Reporter</span>
+      <span class="info-value">${c.reporterName || '—'}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Phone</span>
+      <span class="info-value">${c.reporterPhone || '—'}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Email</span>
+      <span class="info-value" style="font-size:12px">${c.reporterEmail || '—'}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Train</span>
+      <span class="info-value">${c.trainNumber || '—'}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Coach / Seat</span>
+      <span class="info-value">${c.coachNumber || '—'} / ${c.seatNumber || '—'}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Station</span>
+      <span class="info-value">${c.stationName || '—'}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Date of incident</span>
+      <span class="info-value">${c.dateOfIncident
+        ? new Date(c.dateOfIncident).toLocaleDateString('en-IN') : '—'}</span>
+    </div>
+
+    <div class="panel-section-title">Description</div>
+    <p style="font-size:13px;line-height:1.6;color:var(--text);
+              background:#f8f9fb;padding:12px;border-radius:8px">
+      ${c.description || 'No description'}
+    </p>
+
+    <div class="panel-section-title">Photos</div>
+    ${photos}
+
+    <div class="panel-section-title">Contact Reporter</div>
+    <div class="contact-row">
+      <button class="contact-btn"
+              onclick="window.open('tel:${c.reporterPhone}')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07
+            A19.5 19.5 0 013.9 10.82 19.78 19.78 0 01.88 2.2 2 2 0 012.86.02h3a2
+            2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L7.09
+            7.91a16 16 0 006 6l1.06-1.06a2 2 0 012.11-.45c.907.339 1.85.573
+            2.81.7A2 2 0 0122 16.92z"/>
+        </svg>
+        Call
+      </button>
+      <button class="contact-btn"
+              onclick="window.open('mailto:${c.reporterEmail}')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1
+            0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        Email
+      </button>
+    </div>
+
+    <div class="panel-section-title">Update Status</div>
+    <select class="status-select" id="panelStatus">
+      <option value="OPEN"          ${c.status==='OPEN'?'selected':''}>Open</option>
+      <option value="INVESTIGATING" ${c.status==='INVESTIGATING'?'selected':''}>Investigating</option>
+      <option value="MATCHED"       ${c.status==='MATCHED'?'selected':''}>Matched</option>
+      <option value="RETURNED"      ${c.status==='RETURNED'?'selected':''}>Returned</option>
+      <option value="CLOSED"        ${c.status==='CLOSED'?'selected':''}>Closed</option>
+    </select>
+
+    <textarea class="note-input" id="panelNote"
+              placeholder="Add a staff note (e.g. called reporter, item at station office)..."
+    ></textarea>
+
+    <button class="btn btn-primary" style="width:100%;padding:11px"
+            onclick="updateComplaint('${c._id}')">
+      Save Update
+    </button>
+
+    <div class="panel-section-title">Notes History</div>
+    ${notes}
+  `;
+
+  document.getElementById('detailPanel').classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('detailPanel').classList.remove('open');
+}
+
+async function updateComplaint(id) {
+  const status = document.getElementById('panelStatus').value;
+  const note   = document.getElementById('panelNote').value.trim();
+
+  try {
+    const r = await fetch(`${BASE}/lostandfound/staff/update/${id}`, {
+      method: 'PUT',
+      headers: headers(),
+      body: JSON.stringify({
+        status,
+        note,
+        contactMethod: 'APP',
+        contactResult: 'Updated via staff portal'
+      })
+    });
+    const j = await r.json();
+    if (j.success) {
+      closePanel();
+      showToast('Complaint updated successfully');
+      await loadComplaints();
+    } else {
+      showToast('Update failed: ' + (j.message || 'Unknown error'));
+    }
+  } catch(e) {
+    showToast('Network error. Check backend.');
+  }
+}
+
+function showSection(section) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+
+  const titleMap = {
+    all:'All Complaints', open:'Open Complaints',
+    investigating:'Investigating', matched:'Matched Items'
+  };
+  document.getElementById('pageTitle').textContent =
+    titleMap[section] || 'Complaints';
+
+  if (section !== 'all') {
+    filterBy(section.toUpperCase(), document.querySelector('.ftab'));
+  } else {
+    filterBy('ALL', document.querySelector('.ftab'));
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function logout() {
+  if (!confirm('Logout from NexusRail Staff Portal?')) return;
+  localStorage.removeItem('nexusrail_token');
+  localStorage.removeItem('nexusrail_role');
+  localStorage.removeItem('nexusrail_name');
+  window.location.href = 'login.html';
+}
+</script>
+</body>
+</html>
