@@ -11,7 +11,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Add New Staff"
-        android:textColor="@color/text_dark"
+        android:textColor="@color/primary_blue"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -28,7 +28,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textPersonName"
-            android:textColor="@color/black" />
+            android:textColor="@android:color/black"
+            android:textColorHint="@color/text_secondary"/>
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -44,7 +45,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textEmailAddress"
-            android:textColor="@color/black" />
+            android:textColor="@android:color/black"
+            android:textColorHint="@color/text_secondary"/>
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -60,7 +62,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="phone"
-            android:textColor="@color/black" />
+            android:textColor="@android:color/black"
+            android:textColorHint="@color/text_secondary"/>
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -76,7 +79,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textPassword"
-            android:textColor="@color/black" />
+            android:textColor="@android:color/black"
+            android:textColorHint="@color/text_secondary"/>
     </com.google.android.material.textfield.TextInputLayout>
 
     <Button

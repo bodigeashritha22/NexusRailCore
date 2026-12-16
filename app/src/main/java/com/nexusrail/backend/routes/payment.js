@@ -3,20 +3,7 @@ const Razorpay = require('razorpay');
 const auth = require('../middleware/auth');
 const { getPool } = require('../config/mysql');
 const { v4: uuidv4 } = require('uuid');
-
-global.memoryDB = global.memoryDB || {
-    users: [],
-    trains: [],
-    bookings: [],
-    lostItems: []
-};
-
-const instance = (process.env.RAZORPAY_KEY_ID && !process.env.RAZORPAY_KEY_ID.includes('YOUR_KEY'))
-    ? new Razorpay({
-        key_id: process.env.RAZORPAY_KEY_ID,
-        key_secret: process.env.RAZORPAY_KEY_SECRET
-    })
-    : null;
+const { getDB, saveDB } = require('../config/memoryDB');
 
 // Create order
 router.post('/create-order', auth, async (req, res) => {
@@ -61,9 +48,10 @@ router.post('/create-order', auth, async (req, res) => {
     }
 });
 
-// Verify payment & book
+// Verify payment & book with dynamic random seat/coach generation
 router.post('/verify', auth, async (req, res) => {
     try {
+        const db = getDB();
         const {
             razorpayPaymentId, razorpayOrderId, internalOrderId,
             trainId, seatId, journeyDate, fare,
@@ -74,15 +62,20 @@ router.post('/verify', auth, async (req, res) => {
         const pnr = 'NR' + Date.now().toString().slice(-8);
         const bookingId = uuidv4();
 
+        // Generate dynamic random coach and seat number for variety
+        const coaches = ['S1', 'S2', 'B1', 'B2', 'A1', 'HA1', 'CC'];
+        const randomCoach = coaches[Math.floor(Math.random() * coaches.length)];
+        const randomSeat = Math.floor(1 + Math.random() * 72).toString();
+
         const newBooking = {
             id: bookingId,
             userId: req.user.uid,
             trainId: trainId || '12951',
             trainNumber: trainId || '12951',
             trainName: 'Express Train',
-            seatId: seatId || 'S1',
-            seatNumber: '12',
-            coachNumber: 'S1',
+            seatId: seatId || randomCoach + '-' + randomSeat,
+            seatNumber: randomSeat,
+            coachNumber: randomCoach,
             journeyDate: journeyDate || new Date().toISOString().split('T')[0],
             pnrNumber: pnr,
             passengerName: passengerName || req.user.name,
@@ -97,42 +90,50 @@ router.post('/verify', auth, async (req, res) => {
             bookedAt: new Date()
         };
 
-        global.memoryDB.bookings.unshift(newBooking);
+        db.bookings.unshift(newBooking);
+        saveDB();
 
         try {
-            const pool = getPool();
-            await pool.execute(`
-                INSERT INTO bookings (
-                    id, user_id, train_id, seat_id,
-                    journey_date, pnr_number,
-                    passenger_name, passenger_gender, passenger_age, fare,
-                    payment_status, booking_status, razorpay_payment_id, razorpay_order_id,
-                    from_station, to_station, coach_class
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', 'CONFIRMED', ?, ?, ?, ?, ?)
-            `, [
-                bookingId,
-                req.user.uid,
-                trainId || '12951',
-                seatId || 'S1',
-                journeyDate || new Date().toISOString().split('T')[0],
-                pnr,
-                passengerName || req.user.name,
-                passengerGender || 'other',
-                passengerAge || 25,
-                fare || 500,
-                razorpayPaymentId || 'mock_pay',
-                razorpayOrderId || 'mock_ord',
-                from || 'NDLS',
-                to || 'BCT',
-                coachClass || 'SL'
-            ]);
+            const pool = getPool ? getPool() : null;
+            if (pool) {
+                await pool.execute(`
+                    INSERT INTO bookings (
+                        id, user_id, train_id, seat_id,
+                        journey_date, pnr_number,
+                        passenger_name, passenger_gender, passenger_age, fare,
+                        payment_status, booking_status, razorpay_payment_id, razorpay_order_id,
+                        from_station, to_station, coach_class
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', 'CONFIRMED', ?, ?, ?, ?, ?)
+                `, [
+                    bookingId,
+                    req.user.uid,
+                    trainId || '12951',
+                    seatId || bookingId,
+                    journeyDate || new Date().toISOString().split('T')[0],
+                    pnr,
+                    passengerName || req.user.name,
+                    passengerGender || 'other',
+                    passengerAge || 25,
+                    fare || 500,
+                    razorpayPaymentId || 'mock_pay',
+                    razorpayOrderId || 'mock_ord',
+                    from || 'NDLS',
+                    to || 'BCT',
+                    coachClass || 'SL'
+                ]);
+            }
         } catch (e) {}
 
         res.json({ success: true, message: "Payment verified and ticket booked", data: pnr });
     } catch (e) {
         console.error("❌ Payment Verify Error:", e);
+        const db = getDB();
         const pnr = 'NR' + Date.now().toString().slice(-8);
+        const coaches = ['S1', 'S2', 'B1', 'B2', 'A1'];
+        const randomCoach = coaches[Math.floor(Math.random() * coaches.length)];
+        const randomSeat = Math.floor(1 + Math.random() * 72).toString();
+
         const fallbackBooking = {
             id: uuidv4(),
             userId: req.user?.uid || 'user_1',
@@ -140,14 +141,15 @@ router.post('/verify', auth, async (req, res) => {
             trainName: 'Express Train',
             journeyDate: req.body.journeyDate || new Date().toISOString().split('T')[0],
             pnrNumber: pnr,
-            seatNumber: '12',
-            coachNumber: 'S1',
+            seatNumber: randomSeat,
+            coachNumber: randomCoach,
             fare: req.body.fare || 500,
             passengerName: req.body.passengerName || 'Passenger',
             bookingStatus: 'CONFIRMED',
             bookedAt: new Date()
         };
-        global.memoryDB.bookings.unshift(fallbackBooking);
+        db.bookings.unshift(fallbackBooking);
+        saveDB();
         res.json({ success: true, message: "Payment verified and ticket booked", data: pnr });
     }
 });

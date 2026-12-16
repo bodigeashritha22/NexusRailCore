@@ -39,10 +39,16 @@ router.get('/stats', auth, role('admin'), async (req, res) => {
 
         const userCount = db.users.filter(u => u.role === 'user').length;
         const staffCount = db.users.filter(u => u.role === 'staff').length;
-        const lostCount = db.lostItems.filter(i => i.type === 'LOST').length;
-        const foundCount = db.lostItems.filter(i => i.type === 'FOUND').length;
-        const solvedCount = db.lostItems.filter(i => ['CLOSED', 'RETURNED'].includes(i.status)).length;
-        const openCount = db.lostItems.filter(i => i.status === 'OPEN').length;
+        const lostCount = db.lostItems.filter(i => (i.type || '').toUpperCase() === 'LOST').length;
+        const foundCount = db.lostItems.filter(i => (i.type || '').toUpperCase() === 'FOUND').length;
+        const solvedCount = db.lostItems.filter(i => {
+            const st = (i.status || '').toLowerCase();
+            return st === 'closed' || st === 'returned' || st === 'resolved' || st === 'solved' || st === 'matched';
+        }).length;
+        const openCount = db.lostItems.filter(i => {
+            const st = (i.status || '').toLowerCase();
+            return st === 'open' || st === 'investigating' || !st;
+        }).length;
 
         res.json({
             success: true,
@@ -62,6 +68,14 @@ router.get('/stats', auth, role('admin'), async (req, res) => {
     } catch (e) {
         console.error("Admin Stats Error:", e);
         const db = getDB();
+        const solvedCount = db.lostItems.filter(i => {
+            const st = (i.status || '').toLowerCase();
+            return st === 'closed' || st === 'returned' || st === 'resolved' || st === 'solved' || st === 'matched';
+        }).length;
+        const openCount = db.lostItems.filter(i => {
+            const st = (i.status || '').toLowerCase();
+            return st === 'open' || st === 'investigating' || !st;
+        }).length;
         res.json({
             success: true,
             data: {
@@ -71,10 +85,10 @@ router.get('/stats', auth, role('admin'), async (req, res) => {
                 today_revenue: 0,
                 total_users: db.users.filter(u => u.role === 'user').length,
                 total_staff: db.users.filter(u => u.role === 'staff').length,
-                lost_reports: db.lostItems.filter(i => i.type === 'LOST').length,
-                found_reports: db.lostItems.filter(i => i.type === 'FOUND').length,
-                solved_cases: db.lostItems.filter(i => ['CLOSED', 'RETURNED'].includes(i.status)).length,
-                open_cases: db.lostItems.filter(i => i.status === 'OPEN').length
+                lost_reports: db.lostItems.filter(i => (i.type || '').toUpperCase() === 'LOST').length,
+                found_reports: db.lostItems.filter(i => (i.type || '').toUpperCase() === 'FOUND').length,
+                solved_cases: solvedCount,
+                open_cases: openCount
             }
         });
     }
