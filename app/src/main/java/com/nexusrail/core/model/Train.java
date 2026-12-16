@@ -90,4 +90,5 @@ public class Train {
     public void setStatus(String status)            { this.status = status; }
     public void setClasses(List<CoachClass> c)      { this.classes = c; }
     public void setAvailableSeats(int a)            { this.availableSeats = a; }
+    public void setBaseFare(double baseFare)        { this.baseFare = baseFare; }
 }
